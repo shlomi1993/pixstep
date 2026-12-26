@@ -9,6 +9,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     let canvas = CanvasView(frame: .zero)
     var onClose: ((ViewerWindowController) -> Void)?
     private(set) var slideshow: SlideshowController?
+    /// Tests use another one, so that they do not replace what the user copied.
+    var pasteboard = NSPasteboard.general
     private let root: RootView
     private let chrome = ChromeState()
     private var hideTimer: Timer?
@@ -169,9 +171,13 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     @objc func toggleInfo(_ sender: Any?) { InfoPanel.shared.toggle(model.current) }
 
     @objc func startSlideshow(_ sender: Any?) {
-        guard slideshow == nil, model.playlist.count > 0, let screen = window?.screen ?? NSScreen.main else { return }
+        (window?.screen ?? NSScreen.main).map { startSlideshow(in: $0.frame) }
+    }
+
+    func startSlideshow(in frame: NSRect) {
+        guard slideshow == nil, model.playlist.count > 0 else { return }
         model.saveRotation()
-        let show = SlideshowController(items: model.playlist.items, start: model.playlist.index ?? 0, screen: screen)
+        let show = SlideshowController(items: model.playlist.items, start: model.playlist.index ?? 0, frame: frame)
         show.onEnd = { [weak self] item in
             guard let self else { return }
             self.slideshow = nil

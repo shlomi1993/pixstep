@@ -24,10 +24,10 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
     private var hasEnded = false
     private let owner = -Int.random(in: 1...Int.max)
 
-    init(items: [ImageItem], start: Int, screen: NSScreen) {
+    init(items: [ImageItem], start: Int, frame: NSRect) {
         self.items = items
         sequence = SlideshowSequence(count: items.count, start: start, shuffled: Preferences.slideshowShuffles, loops: Preferences.slideshowLoops, using: &random)
-        window = SlideshowWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window = SlideshowWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         super.init()
         window.isReleasedWhenClosed = false
         window.backgroundColor = .black
@@ -36,9 +36,9 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
         window.title = "Slide Show"
         window.setAccessibilityIdentifier("slideshow")
         window.delegate = self
-        window.setFrame(screen.frame, display: false)
+        window.setFrame(frame, display: false)
         window.contentView = stage
-        stage.frame = NSRect(origin: .zero, size: screen.frame.size)
+        stage.frame = NSRect(origin: .zero, size: frame.size)
         stage.install(controls: NSHostingView(rootView: SlideshowControls(show: self)))
         window.onKey = { [weak self] in self?.handleKey($0) ?? false }
         stage.onMouseMoved = { [weak self] in self?.revealControls() }

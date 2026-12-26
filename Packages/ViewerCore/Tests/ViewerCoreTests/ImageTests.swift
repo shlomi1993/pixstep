@@ -560,6 +560,42 @@ final class MetadataAndExportTests: XCTestCase {
         XCTAssertThrowsError(try ImageExporter.export(image, metadataFrom: nil, quarterTurns: 0, as: .png, quality: 1, to: URL(fileURLWithPath: "/no/such/folder/x.png")))
     }
 
+    func testCopyKeepsTheBytesOrOnlyTurnsTheCopy() throws {
+        let source = fixtures.write(Fixtures.corners(width: 80, height: 40), "a.jpg", orientation: 1)
+        let original = try Data(contentsOf: source)
+        XCTAssertTrue(try ImageExporter.copy(source, to: fixtures.url("same.jpg"), quarterTurns: 4))
+        XCTAssertEqual(try Data(contentsOf: fixtures.url("same.jpg")), original)
+        // Replaces a file that is already there.
+        XCTAssertTrue(try ImageExporter.copy(source, to: fixtures.url("same.jpg"), quarterTurns: 1))
+        XCTAssertEqual(Fixtures.cornerLetters(try ImageDecoder().decode(fixtures.url("same.jpg"), maxPixel: nil).cgImage), "BRGY")
+        XCTAssertEqual(try Data(contentsOf: source), original)
+        XCTAssertFalse(try ImageExporter.copy(fixtures.animatedGIF("a.gif"), to: fixtures.url("b.gif"), quarterTurns: 1), "GIF has nowhere to store it")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fixtures.url("b.gif").path))
+        // A link becomes a real file.
+        try FileManager.default.createSymbolicLink(at: fixtures.url("link.jpg"), withDestinationURL: source)
+        try ImageExporter.copy(fixtures.url("link.jpg"), to: fixtures.url("real.jpg"), quarterTurns: 0)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: fixtures.url("real.jpg").path)[.type] as? FileAttributeType, .typeRegular)
+    }
+
+    func testAFailedCopyOrExportLeavesTheTargetAlone() throws {
+        let target = fixtures.data("target.jpg", Data("precious".utf8))
+        XCTAssertThrowsError(try ImageExporter.copy(fixtures.url("missing.jpg"), to: target, quarterTurns: 0))
+        XCTAssertEqual(try Data(contentsOf: target), Data("precious".utf8))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: fixtures.folder.path), ["target.jpg"], "nothing left behind")
+    }
+
+    func testSameFileIsRecognizedUnderAnotherName() throws {
+        let a = fixtures.small("a.jpg")
+        fixtures.small("b.jpg")
+        XCTAssertTrue(ImageExporter.isSameFile(a, a))
+        XCTAssertFalse(ImageExporter.isSameFile(a, fixtures.url("b.jpg")))
+        XCTAssertFalse(ImageExporter.isSameFile(a, fixtures.url("missing.jpg")))
+        try FileManager.default.createSymbolicLink(at: fixtures.url("link.jpg"), withDestinationURL: a)
+        XCTAssertTrue(ImageExporter.isSameFile(a, fixtures.url("link.jpg")))
+        let isCaseSensitive = try fixtures.folder.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]).volumeSupportsCaseSensitiveNames ?? false
+        if !isCaseSensitive { XCTAssertTrue(ImageExporter.isSameFile(a, fixtures.url("A.JPG"))) }
+    }
+
     func testRotationAndTransparency() throws {
         let corners = Fixtures.corners(width: 80, height: 40)
         XCTAssertEqual(Fixtures.cornerLetters(try XCTUnwrap(ImageExporter.render(corners, quarterTurns: 1))), "BRGY")

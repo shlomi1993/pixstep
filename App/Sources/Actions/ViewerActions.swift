@@ -70,14 +70,14 @@ extension ViewerWindowController {
         let entry = NSPasteboardItem()
         entry.setString(item.url.absoluteString, forType: .fileURL)
         if model.image != nil { entry.setDataProvider(PictureProvider(url: item.url, turns: model.turns), forTypes: [.tiff]) }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.writeObjects([entry])
+        pasteboard.clearContents()
+        pasteboard.writeObjects([entry])
     }
 
     @objc func copyPath(_ sender: Any?) {
         guard let path = model.current?.url.path else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(path, forType: .string)
+        pasteboard.clearContents()
+        pasteboard.setString(path, forType: .string)
     }
 
     // MARK: Other apps
@@ -113,14 +113,18 @@ extension ViewerWindowController {
         panel.directoryURL = item.url.deletingLastPathComponent()
         if let type = UTType(item.typeIdentifier), type != .data { panel.allowedContentTypes = [type] }
         panel.beginSheetModal(for: window) { [weak self] response in
-            guard response == .OK, let target = panel.url, target.path != item.url.path else { return }
-            do {
-                // The panel has already asked about replacing.
-                if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
-                try FileManager.default.copyItem(at: item.url, to: target)
-                if turns % 4 != 0 { try? RotationWriter.rotate(target, quarterTurns: turns) }
-            } catch { self?.show(error, "The copy could not be saved.") }
+            if response == .OK, let target = panel.url { self?.save(item, as: target, turns: turns) }
         }
+    }
+
+    /// The panel has already asked about replacing.
+    func save(_ item: ImageItem, as target: URL, turns: Int) {
+        if ImageExporter.isSameFile(item.url, target) { return model.saveRotation(always: true) }
+        do {
+            if try !ImageExporter.copy(item.url, to: target, quarterTurns: turns) {
+                model.banner = .notice("The copy was saved without the rotation, because this kind of file can’t store one.")
+            }
+        } catch { show(error, "The copy could not be saved.") }
     }
 
     @objc func exportPicture(_ sender: Any?) {

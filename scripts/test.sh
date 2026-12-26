@@ -26,7 +26,8 @@ run() { # name, test identifiers…
 run core ViewerCoreTests &
 run app-browsing PixstepTests/BrowsingTests PixstepTests/LiveFolderTests &
 run app-canvas PixstepTests/CanvasTests &
-run app-files PixstepTests/RobustnessTests &
+run app-files PixstepTests/RobustnessTests PixstepTests/SlideshowTests &
+run app-actions PixstepTests/RotationTests PixstepTests/FileActionTests &
 wait
 [[ "${1:-}" == "--ui" ]] && run ui PixstepUITests
 

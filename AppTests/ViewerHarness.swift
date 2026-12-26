@@ -10,6 +10,8 @@ import XCTest
 class ViewerTestCase: XCTestCase {
     var fixtures: Fixtures!
     private(set) var viewer: ViewerWindowController!
+    /// Not the one the developer is using.
+    let pasteboard = NSPasteboard(name: NSPasteboard.Name("PixstepTests"))
     private let suite = "PixstepTests-\(ProcessInfo.processInfo.processIdentifier)"
 
     var app: AppDelegate { NSApp.delegate as! AppDelegate }
@@ -42,6 +44,7 @@ class ViewerTestCase: XCTestCase {
     func open(_ urls: URL..., size: NSSize = NSSize(width: 900, height: 700), file: StaticString = #filePath, line: UInt = #line) {
         app.application(NSApp, open: urls)
         viewer = app.viewers.last
+        viewer.pasteboard = pasteboard
         // Off to the side and behind other windows, so a run does not get in the way or receive stray input.
         viewer.window?.setFrame(NSRect(origin: NSPoint(x: 60, y: 60), size: size), display: true)
         settle(file: file, line: line)
@@ -70,6 +73,25 @@ class ViewerTestCase: XCTestCase {
             context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: isRepeat, keyCode: code)!
         viewer.keyDown(with: event)
     }
+
+    /// Presses a button of the alert attached to the window.
+    func answer(_ button: String, file: StaticString = #filePath, line: UInt = #line) {
+        func find(_ view: NSView) -> NSButton? { (view as? NSButton).flatMap { $0.title == button ? $0 : nil } ?? view.subviews.lazy.compactMap(find).first }
+        waitUntil("the question appears", file: file, line: line) { self.viewer.window?.attachedSheet != nil }
+        guard let found = viewer.window?.attachedSheet?.contentView.flatMap(find) else { return XCTFail("no button “\(button)”", file: file, line: line) }
+        found.performClick(nil)
+        waitUntil("the question closes", file: file, line: line) { self.viewer.window?.attachedSheet == nil }
+    }
+
+    /// Waits for files that are being written, and for the window to notice.
+    func finishSaving() {
+        ViewerModel.finishWriting()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        settle()
+    }
+
+    /// The corners of a file as another app would display it.
+    func corners(_ name: String) -> String { (try? ImageDecoder().decode(fixtures.url(name), maxPixel: nil)).map { Fixtures.cornerLetters($0.cgImage) } ?? "unreadable" }
 
     static let (left, right, space, pageUp, pageDown, home, end, delete): (UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16) = (123, 124, 49, 116, 121, 115, 119, 51)
 

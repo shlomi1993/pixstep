@@ -347,8 +347,8 @@ final class ViewerModel: ObservableObject {
     }
 
     /// Writes the rotation on screen to the file, if the user chose that.
-    func saveRotation() {
-        guard Preferences.rotationPolicy == .save, canSaveRotation, let item = current else { return }
+    func saveRotation(always: Bool = false) {
+        guard always || Preferences.rotationPolicy == .save, canSaveRotation, let item = current else { return }
         let path = item.url.path
         let remaining = turns - (saving[path]?.turns ?? 0)
         guard remaining % 4 != 0 else { return }
@@ -394,23 +394,33 @@ final class ViewerModel: ObservableObject {
         undoManager.setActionName("Move to Trash")
     }
 
+    /// Puts a file back, under another name if its own was taken in the meantime.
     private func restore(_ item: ImageItem, from trashed: URL) {
+        let target = Self.freeName(for: item.url)
         do {
-            // Fails rather than overwriting if another file took the name.
-            try FileManager.default.moveItem(at: trashed, to: item.url)
+            // Fails rather than overwriting.
+            try FileManager.default.moveItem(at: trashed, to: target)
         } catch {
             banner = .notice("“\(item.name)” could not be put back.")
             return
         }
-        let restored = Self.item(item.url)
+        let restored = Self.item(target)
         saveRotation()
-        playlist.update(with: SortEngine.sorted(playlist.items + [restored], by: sortOrder, datesTaken: sortOrder.key == .dateTaken ? datesTaken.dates(for: playlist.items + [restored]) : [:]))
-        playlist.select(path: item.url.path)
+        let items = playlist.items + [restored]
+        playlist.update(with: SortEngine.sorted(items, by: sortOrder, datesTaken: sortOrder.key == .dateTaken ? datesTaken.dates(for: items) : [:]))
+        playlist.select(path: target.path)
         showCurrent()
+        if target != item.url { banner = .notice("“\(item.name)” was put back as “\(restored.name)”, because another file has its name.") }
         undoManager.registerUndo(withTarget: self) { model in
-            MainActor.assumeIsolated { if model.select(path: item.url.path) { try? model.moveToTrash(restored) } }
+            MainActor.assumeIsolated { if model.select(path: target.path) { try? model.moveToTrash(restored) } }
         }
         undoManager.setActionName("Move to Trash")
+    }
+
+    private static func freeName(for url: URL) -> URL {
+        let base = url.deletingPathExtension().lastPathComponent
+        let others = (2...).lazy.map { url.deletingLastPathComponent().appendingPathComponent("\(base) \($0)").appendingPathExtension(url.pathExtension) }
+        return FileManager.default.fileExists(atPath: url.path) ? others.first { !FileManager.default.fileExists(atPath: $0.path) }! : url
     }
 
     // MARK: Text
