@@ -271,7 +271,7 @@ private struct SlideshowButton: View {
 }
 
 /// The vertical slider that opens above the magnifier.
-private struct ZoomSlider: View {
+struct ZoomSlider: View {
     @ObservedObject var model: ViewerModel
     let chrome: ChromeState
 
@@ -283,9 +283,8 @@ private struct ZoomSlider: View {
             } label: {
                 Image(systemName: "plus")
             }.accessibilityLabel("Zoom in").accessibilityIdentifier("zoom.in")
-            Slider(value: Binding(get: { model.viewport.sliderValue }, set: { chrome.perform(.zoom(.slider($0))) }), in: 0...1)
-                .controlSize(.small).frame(width: 130).rotationEffect(.degrees(-90)).frame(width: 24, height: 134)
-                .accessibilityLabel("Zoom").accessibilityValue(model.zoomText).accessibilityIdentifier("zoom.slider")
+            VerticalSlider(value: model.viewport.sliderValue, valueText: model.zoomText) { chrome.perform(.zoom(.slider($0))) }
+                .frame(width: 24, height: 134)
             Button {
                 chrome.perform(.zoom(.zoomOut))
             } label: {
@@ -294,6 +293,35 @@ private struct ZoomSlider: View {
         }
         .buttonStyle(.borderless)
         .padding(.vertical, 12).frame(width: 58)
+    }
+}
+
+/// SwiftUI has no vertical slider, and a rotated one is invisible on macOS 15.
+private struct VerticalSlider: NSViewRepresentable {
+    let value: CGFloat
+    let valueText: String
+    let onChange: (CGFloat) -> Void
+
+    final class Target: NSObject {
+        var onChange: (CGFloat) -> Void = { _ in }
+        @objc func changed(_ slider: NSSlider) { onChange(slider.doubleValue) }
+    }
+
+    func makeCoordinator() -> Target { Target() }
+
+    func makeNSView(context: Context) -> NSSlider {
+        let slider = NSSlider(value: value, minValue: 0, maxValue: 1, target: context.coordinator, action: #selector(Target.changed(_:)))
+        slider.isVertical = true
+        slider.controlSize = .small
+        slider.setAccessibilityLabel("Zoom")
+        slider.setAccessibilityIdentifier("zoom.slider")
+        return slider
+    }
+
+    func updateNSView(_ slider: NSSlider, context: Context) {
+        context.coordinator.onChange = onChange
+        slider.doubleValue = value
+        slider.setAccessibilityValueDescription(valueText)
     }
 }
 

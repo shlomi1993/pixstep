@@ -1,5 +1,6 @@
 import AppKit
 import ImageIO
+import SwiftUI
 import ViewerCore
 import ViewerTestSupport
 import XCTest
@@ -46,6 +47,31 @@ final class CanvasTests: ViewerTestCase {
         XCTAssertEqual(model.zoomText, "1600%")
         canvas.zoom(.toggle)
         XCTAssertTrue(canvas.viewport.isFit)
+    }
+
+    func testTheZoomSliderIsVerticalAndFollowsTheZoom() throws {
+        fixtures.write(Fixtures.corners(width: 4000, height: 2000), "big.jpg")
+        open(fixtures.url("big.jpg"))
+        let chrome = ChromeState()
+        chrome.perform = viewer.perform
+        let popup = NSHostingView(rootView: ZoomSlider(model: model, chrome: chrome))
+        popup.frame.size = popup.fittingSize
+        viewer.window?.contentView?.addSubview(popup)
+        func find(_ view: NSView) -> NSSlider? {
+            for child in view.subviews { if let found = child as? NSSlider ?? find(child) { return found } }
+            return nil
+        }
+        waitUntil("the slider appears") { find(popup) != nil }
+        let slider = try XCTUnwrap(find(popup))
+        XCTAssertTrue(slider.isVertical)
+        XCTAssertGreaterThan(slider.frame.height, 100)
+        XCTAssertEqual(slider.doubleValue, 0, accuracy: 0.001)
+        canvas.zoom(.actualSize)
+        waitUntil("it follows the zoom") { slider.doubleValue == self.model.viewport.sliderValue && slider.doubleValue > 0 }
+        XCTAssertEqual(slider.accessibilityValueDescription(), "100%")
+        slider.doubleValue = 1
+        slider.sendAction(slider.action, to: slider.target)
+        XCTAssertEqual(model.zoomText, "1600%")
     }
 
     func testMovingOnResetsTheZoom() {

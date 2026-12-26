@@ -202,6 +202,11 @@ final class ActionUITests: UITestCase {
         XCTAssertTrue(zoomIn.waitForExistence(timeout: 5))
         zoomIn.click()
         wait("zoomed with the slider's button") { self.status("zoom") != fit }
+        let slider = app.sliders["zoom.slider"]
+        XCTAssertGreaterThan(slider.frame.height, slider.frame.width)
+        let top = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click(forDuration: 0.1, thenDragTo: top)
+        wait("the top is the closest zoom") { (Int(self.status("zoom").dropLast()) ?? 0) > 400 }
         attachScreenshot("zoom slider")
     }
 
