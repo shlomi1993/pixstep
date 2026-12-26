@@ -6,8 +6,8 @@ import ImageIO
 public final class Fixtures {
     public let folder: URL
 
-    public init(name: String = "Pictures") throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("PixstepTests-\(UUID().uuidString)/\(name)", isDirectory: true)
+    public init(name: String = "Pictures", in parent: URL = FileManager.default.temporaryDirectory) throws {
+        folder = parent.appendingPathComponent("PixstepTests-\(UUID().uuidString)/\(name)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 

@@ -7,6 +7,24 @@
       buildImplicitDependencies = "YES"
       buildArchitectures = "Automatic"
       runPostActionsOnFailure = "NO">
+      <PostActions>
+         <ExecutionAction
+            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent
+               title = "Let the UI tests create files"
+               scriptText = "runner=&quot;$BUILT_PRODUCTS_DIR/PixstepUITests-Runner.app&quot;&#10;if [ -d &quot;$runner&quot; ]; then codesign --force --sign - --entitlements &quot;$SRCROOT/AppUITests/Runner.entitlements&quot; &quot;$runner&quot;; fi&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference
+                     BuildableIdentifier = "primary"
+                     BlueprintIdentifier = "F51B39E92DCE7A2F696958FA"
+                     BuildableName = "PixstepUITests.xctest"
+                     BlueprintName = "PixstepUITests"
+                     ReferencedContainer = "container:Pixstep.xcodeproj">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PostActions>
       <BuildActionEntries>
          <BuildActionEntry
             buildForTesting = "YES"
