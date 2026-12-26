@@ -143,7 +143,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case (53, []): if window?.styleMask.contains(.fullScreen) == true { window?.toggleFullScreen(nil) }
         default:
             switch (characters, modifiers) {
-            case ("+", _) where !modifiers.contains(.command), ("=", []): zoomIn(nil)
+            case ("+", _) where !modifiers.contains(.command), ("=", []), ("=", .command): zoomIn(nil)
             case ("-", []): zoomOut(nil)
             case ("0", .control): zoomToFit(nil)
             case ("0", [.control, .option]): zoomToActualSize(nil)

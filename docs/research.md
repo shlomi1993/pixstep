@@ -188,31 +188,33 @@ a trademark search. "Riffle" was the first choice, but it is
 
 ## 5. Feature checklist
 
+The two open items are listed in the [parity report](parity.md#not-possible-or-left-out).
+
 **Must**
 
-- [ ] Open one file, browse its folder with keys and buttons, wrapping at the ends
-- [ ] Works on first run with no setup
-- [ ] Several files opened together: browse only those
-- [ ] Natural name order, sort menu, remembered per folder
-- [ ] Live folder updates that never disturb the current picture
-- [ ] Prefetching, bounded cache, cancellation, under 50 ms for a cached neighbor
-- [ ] Best fit, actual size, zoom, pan
-- [ ] Rotate without loss, delete to the Trash with undo
-- [ ] Clear error for unreadable files, and browsing continues
-- [ ] EXIF orientation, color profiles, animated GIF
+- [x] Open one file, browse its folder with keys and buttons, wrapping at the ends
+- [x] Works on first run with no setup
+- [x] Several files opened together: browse only those
+- [x] Natural name order, sort menu, remembered per folder
+- [x] Live folder updates that never disturb the current picture
+- [x] Prefetching, bounded cache, cancellation, under 50 ms for a cached neighbor
+- [x] Best fit, actual size, zoom, pan
+- [x] Rotate without loss, delete to the Trash with undo
+- [x] Clear error for unreadable files, and browsing continues
+- [x] EXIF orientation, color profiles, animated GIF
 
 **Should**
 
-- [ ] Slide show with speed, shuffle, loop and transitions
-- [ ] Full screen with controls that hide themselves
-- [ ] Copy, print, share, reveal, open with, save as, export, info panel
-- [ ] Settings, Open Recent, drag and drop, folders
-- [ ] VoiceOver labels and announcements
-- [ ] Very large pictures at 100% in bounded memory
+- [x] Slide show with speed, shuffle, loop and transitions
+- [x] Full screen with controls that hide themselves
+- [x] Copy, print, share, reveal, open with, save as, export, info panel
+- [x] Settings, Open Recent, drag and drop, folders
+- [x] VoiceOver labels and announcements
+- [x] Very large pictures at 100% in bounded memory
 
 **Could**
 
-- [ ] Always on top, set as desktop picture, SVG
+- [x] Always on top, set as desktop picture, SVG
 - [ ] Paging through multi-page TIFF files
 - [ ] HDR display
 

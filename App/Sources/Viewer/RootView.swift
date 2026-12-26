@@ -68,8 +68,11 @@ final class RootView: NSView {
 
     /// The arrow keys are also in the Go menu. Taking them here first keeps the menu bar from flashing while a key is held down.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        let isBrowsingKey = [123, 124, 115, 119].contains(event.keyCode) && event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
-        if isBrowsingKey, window?.firstResponder === canvas, browsingKey?(event) == true { return true }
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        let isBrowsingKey = [123, 124, 115, 119].contains(event.keyCode) && modifiers.isEmpty && window?.firstResponder === canvas
+        // The menu's ⌘+ ignores the key when it is pressed without Shift.
+        let isPlus = event.charactersIgnoringModifiers == "=" && modifiers == .command
+        if isBrowsingKey || isPlus, browsingKey?(event) == true { return true }
         return super.performKeyEquivalent(with: event)
     }
 

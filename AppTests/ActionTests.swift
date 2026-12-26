@@ -312,6 +312,35 @@ final class FileActionTests: ViewerTestCase {
         XCTAssertGreaterThan(seen.count, 20)
     }
 
+    /// ⌘+ must also work without Shift, where + shares a key with =. The menu does not answer that.
+    func testCommandPlusWithoutShift() {
+        fixtures.write(Fixtures.scene(width: 4000, height: 3000), "big.jpg")
+        open(fixtures.url("big.jpg"))
+        let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: viewer.window!.windowNumber, context: nil, characters: "=",
+            charactersIgnoringModifiers: "=", isARepeat: false, keyCode: 24)!
+        XCTAssertTrue(viewer.window!.performKeyEquivalent(with: event))
+        XCTAssertFalse(model.viewport.isFit)
+    }
+
+    func testDroppingFilesAndFoldersOnTheWindow() throws {
+        open(fixtures.url("a.jpg"))
+        let folder = fixtures.url("More")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: fixtures.url("a.jpg"), to: folder.appendingPathComponent("inside.jpg"))
+        XCTAssertTrue(canvas.performDragOperation(Drop([folder])))
+        settle()
+        XCTAssertEqual(status, "inside.jpg | 1 of 1")
+        XCTAssertTrue(canvas.performDragOperation(Drop([fixtures.url("c.jpg"), fixtures.url("b.jpg")])))
+        settle()
+        XCTAssertEqual(status, "b.jpg | 1 of 2")
+        XCTAssertTrue(canvas.performDragOperation(Drop([fixtures.url("b.jpg")])))
+        settle()
+        XCTAssertEqual(status, "b.jpg | 2 of 3", "a single file brings its folder")
+        XCTAssertEqual(app.viewers.count, 1, "in the window it was dropped on")
+        XCTAssertFalse(canvas.performDragOperation(Drop([])))
+    }
+
     func testKeepOnTopAndBackground() {
         open(fixtures.url("a.jpg"))
         viewer.toggleKeepOnTop(nil)
@@ -329,4 +358,32 @@ final class FileActionTests: ViewerTestCase {
         app.application(NSApp, open: [fixtures.url("b.jpg")])
         XCTAssertEqual(app.viewers.last?.window?.frame.size, NSSize(width: 777, height: 555))
     }
+}
+
+/// Files being dragged from Finder.
+private final class Drop: NSObject, NSDraggingInfo {
+    let draggingPasteboard = NSPasteboard(name: NSPasteboard.Name("PixstepTests.drop"))
+    let draggingDestinationWindow: NSWindow? = nil
+    let draggingSourceOperationMask: NSDragOperation = .every
+    let draggingLocation = NSPoint.zero
+    let draggedImageLocation = NSPoint.zero
+    let draggedImage: NSImage? = nil
+    let draggingSource: Any? = nil
+    let draggingSequenceNumber = 1
+    var draggingFormation = NSDraggingFormation.default
+    var animatesToDestination = false
+    var numberOfValidItemsForDrop = 1
+    let springLoadingHighlight = NSSpringLoadingHighlight.none
+
+    init(_ files: [URL]) {
+        draggingPasteboard.clearContents()
+        draggingPasteboard.writeObjects(files as [NSURL])
+    }
+
+    func slideDraggedImage(to screenPoint: NSPoint) {}
+    func enumerateDraggingItems(
+        options: NSDraggingItemEnumerationOptions, for view: NSView?, classes: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any],
+        using block: @escaping (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void
+    ) {}
+    func resetSpringLoading() {}
 }

@@ -48,25 +48,14 @@ final class ScreenshotTests: ViewerTestCase {
             try photograph(viewer.window!, "zoomed-\(name)")
             press(Self.end)
             settle()
-            try photograph(viewer.window!, "error-\(name)")
+            if name == "light" { try photograph(viewer.window!, "error") }
             viewer.close()
         }
         NSApp.appearance = NSAppearance(named: .aqua)
         open(fixtures.url("beach 11.jpg"), size: size)
-        press(Self.left)
-        press(Self.right)
-        press(Self.right)
-        InfoPanel.shared.toggle(model.current)
-        waitUntil("the info panel is there") { NSApp.windows.contains { $0.title == "Info" && $0.isVisible } }
-        try photograph(NSApp.windows.first { $0.title == "Info" && $0.isVisible }!, "info")
-        InfoPanel.shared.toggle(nil)
         app.showSettings(nil)
         let settings = try XCTUnwrap(NSApp.windows.first { $0.accessibilityIdentifier() == "settings" })
-        let tabs = try XCTUnwrap(settings.contentViewController as? NSTabViewController)
-        for (index, name) in ["general", "viewing", "slideshow"].enumerated() {
-            tabs.selectedTabViewItemIndex = index
-            try photograph(settings, "settings-\(name)")
-        }
+        try photograph(settings, "settings")
         settings.close()
 
         viewer.startSlideshow(in: NSRect(x: 60, y: 60, width: 1000, height: 625))

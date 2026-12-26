@@ -189,9 +189,10 @@ final class RobustnessTests: ViewerTestCase {
 
     /// 400 megapixels. Decoded in full it would need more than 4 GB.
     func testAHugePictureStaysWithinMemory() {
-        fixtures.write(Fixtures.scene(width: 20000, height: 20000), "huge.jpg")
         fixtures.small("next.jpg")
-        let before = Self.footprint()
+        let empty = Self.footprint()
+        autoreleasepool { _ = fixtures.write(Fixtures.scene(width: 20000, height: 20000), "huge.jpg") }
+        let before = min(empty, Self.footprint())
         open(fixtures.url("huge.jpg"))
         XCTAssertEqual(model.dimensionsText, "20000 × 20000")
         canvas.zoom(.actualSize)
@@ -200,7 +201,7 @@ final class RobustnessTests: ViewerTestCase {
         for _ in 0..<5 { _ = canvas.pan(x: 700, y: 300) }
         waitUntil("more tiles load", timeout: 30) { !tiles.isWorking }
         let used = Self.footprint() - before
-        print("perf: 20000x20000 at 100%: \(used) MB above baseline, \(tiles.tileCount) tiles")
+        print("perf: 20000x20000 at 100%: \(used) MB above baseline (\(before) MB), \(tiles.tileCount) tiles")
         XCTAssertLessThan(used, 700)
         press(Self.right)
         settle()

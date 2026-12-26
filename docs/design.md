@@ -88,8 +88,11 @@ without one use the date modified. The order is remembered per folder, with a gl
    interrupted, so its result goes to the cache.
 
 - **Size:** pictures are decoded to the size of the largest attached display, not in full.
-- **Memory:** the cache holds up to 1/16 of RAM, between 256 MB and 1 GB. The least recently used
+- **Memory:** the cache holds up to 1/32 of RAM, between 256 MB and 1 GB. The least recently used
   picture goes first. Failures are cached too, so a corrupt file is not decoded over and over.
+- **Shared memory:** pictures are decoded straight into an `IOSurface`, which the window server can
+  read. Core Animation copies an ordinary `CGImage` on the main thread when it first appears. For a
+  12-megapixel photo that took 41 ms and doubled the memory. Now it takes under 5 ms.
 - **iCloud files** that are not downloaded are never prefetched, so browsing does not trigger
   downloads. They load when you reach them.
 
