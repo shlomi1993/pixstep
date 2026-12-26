@@ -7,7 +7,9 @@ import XCTest
 
 /// The speed budgets. Lines that begin with "perf:" are collected by scripts/test.sh.
 final class PerformanceTests: ViewerTestCase {
-    private static let cachedBudget = 50.0
+    /// Milliseconds allowed. CI multiplies all of them, because its virtual machines are slow and uneven.
+    private static func budget(_ milliseconds: Double) -> Double { milliseconds * slack }
+    private static let slack = ProcessInfo.processInfo.environment["SPEED_SLACK"].flatMap(Double.init) ?? 1
 
     private func milliseconds(_ body: () -> Void) -> Double {
         let start = CACurrentMediaTime()
@@ -37,7 +39,7 @@ final class PerformanceTests: ViewerTestCase {
                 })
             XCTAssertEqual(canvas.item?.path, next.path, "shown at once, with no loading in between")
         }
-        XCTAssertLessThan(report("cached neighbor, 12 MP", samples).worst, Self.cachedBudget)
+        XCTAssertLessThan(report("cached neighbor, 12 MP", samples).worst, Self.budget(50))
     }
 
     /// Opening from Finder: the time until the picture is there, before the folder has been read.
@@ -55,8 +57,8 @@ final class PerformanceTests: ViewerTestCase {
             XCTAssertEqual(model.positionText, "\(index * 900 + 8) of 5000")
             app.viewers.last!.close()
         }
-        XCTAssertLessThan(report("open a 12 MP photo", picture).median, 400)
-        XCTAssertLessThan(report("open a 12 MP photo and list 5,000 files", folder).median, 1000)
+        XCTAssertLessThan(report("open a 12 MP photo", picture).median, Self.budget(400))
+        XCTAssertLessThan(report("open a 12 MP photo and list 5,000 files", folder).median, Self.budget(1000))
     }
 
     /// The arrow key held down at the fastest macOS repeat rate, 30 per second.
@@ -81,9 +83,9 @@ final class PerformanceTests: ViewerTestCase {
         XCTAssertEqual(canvas.item, model.current)
         let result = report("key repeat through 12 MP photos, main thread per step", blocked)
         print("perf: key repeat: \(shown) of \(steps) pictures were on screen before the next key, \(RobustnessTests.footprint()) MB in use")
-        XCTAssertLessThan(result.median, 1000.0 / 60)
-        XCTAssertLessThan(result.worst, 100)
-        XCTAssertGreaterThan(shown, steps / 2)
+        XCTAssertLessThan(result.median, Self.budget(1000.0 / 60))
+        XCTAssertLessThan(result.worst, Self.budget(100))
+        if Self.slack == 1 { XCTAssertGreaterThan(shown, steps / 2) }
     }
 
     /// Dragging and zooming must keep up with a 120 Hz display.
@@ -100,7 +102,7 @@ final class PerformanceTests: ViewerTestCase {
                     CATransaction.flush()
                 })
         }
-        XCTAssertLessThan(report("one pan or zoom step", samples).median, 1000.0 / 120)
+        XCTAssertLessThan(report("one pan or zoom step", samples).median, Self.budget(1000.0 / 120))
     }
 }
 

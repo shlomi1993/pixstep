@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+# The Intel runners, because GitHub often has no free Apple silicon ones: jobs waited 15 minutes and were then dropped.
+# Development happens on Apple silicon, so between the two both halves of the universal app are tested.
+
 # A newer push cancels the older run of the same branch. Every commit on main runs to the end.
 concurrency:
   group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   core:
     name: Style, core tests, coverage
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -32,11 +35,14 @@ jobs:
 
   app:
     name: App and speed tests
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - run: scripts/test.sh
+        env:
+          # The speed budgets are for a real Mac. This is a shared virtual machine without a graphics card.
+          TEST_RUNNER_SPEED_SLACK: 8
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -45,7 +51,7 @@ jobs:
 
   ui:
     name: UI tests
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -59,7 +65,7 @@ jobs:
 
   release:
     name: Release build
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
