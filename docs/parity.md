@@ -15,6 +15,10 @@ original. That program was not at hand to run, so behavior is compared with the 
 | ![Best fit in light mode](images/viewer-light.png) | ![Best fit in dark mode](images/viewer-dark.png) |
 | ![Actual size in light mode](images/zoomed-light.png) | ![Actual size in dark mode](images/zoomed-dark.png) |
 
+| Slide show, controls visible | Settings | A damaged file |
+|---|---|---|
+| ![Slide show](images/slideshow.png) | ![Settings](images/settings.png) | ![Message for a damaged file](images/error.png) |
+
 | Part of the window | Windows 7 | Pixstep | Match |
 |---|---|---|---|
 | Title bar | File name and program name | File name with its icon | Close. macOS leaves out the app name |
