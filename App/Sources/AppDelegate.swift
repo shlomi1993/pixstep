@@ -116,5 +116,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showSettings(_ sender: Any?) { SettingsWindow.shared.show() }
 
-    @objc func showProjectPage(_ sender: Any?) { NSWorkspace.shared.open(URL(string: "https://github.com/shlomi1993/simple-image-viewer")!) }
+    @objc func showProjectPage(_ sender: Any?) { NSWorkspace.shared.open(URL(string: "https://github.com/shlomi1993/pixstep")!) }
 }

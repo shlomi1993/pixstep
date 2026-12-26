@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shlomi1993/simple-image-viewer/releases/latest/download/Pixstep.dmg">
+  <a href="https://github.com/shlomi1993/pixstep/releases/latest/download/Pixstep.dmg">
     <img src="https://img.shields.io/badge/Download_for_macOS-Pixstep.dmg-0A84FF?style=for-the-badge" alt="Download Pixstep.dmg for macOS" height="48">
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/shlomi1993/simple-image-viewer/releases/latest"><img src="https://img.shields.io/github/v/release/shlomi1993/simple-image-viewer?style=flat-square&label=latest&color=0A84FF" alt="Latest release"></a>
-  <a href="https://github.com/shlomi1993/simple-image-viewer/actions/workflows/ci.yml"><img src="https://github.com/shlomi1993/simple-image-viewer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/shlomi1993/pixstep/releases/latest"><img src="https://img.shields.io/github/v/release/shlomi1993/pixstep?style=flat-square&label=latest&color=0A84FF" alt="Latest release"></a>
+  <a href="https://github.com/shlomi1993/pixstep/actions/workflows/ci.yml"><img src="https://github.com/shlomi1993/pixstep/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/macOS-14%2B-0A84FF?style=flat-square" alt="macOS 14 or later"></a>
   <a href="#build-and-run"><img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?style=flat-square" alt="Swift 5.9 or later"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555?style=flat-square" alt="MIT license"></a>
@@ -62,9 +62,9 @@ PSD, TGA, OpenEXR, SVG and camera RAW files that macOS supports.
 
 ## Download
 
-Get **[Pixstep.dmg](https://github.com/shlomi1993/simple-image-viewer/releases/latest/download/Pixstep.dmg)**,
+Get **[Pixstep.dmg](https://github.com/shlomi1993/pixstep/releases/latest/download/Pixstep.dmg)**,
 open it and drag Pixstep into Applications. Older versions are on the
-[Releases](https://github.com/shlomi1993/simple-image-viewer/releases) page.
+[Releases](https://github.com/shlomi1993/pixstep/releases) page.
 
 Pixstep is not notarized by Apple, so macOS blocks it the first time:
 
@@ -83,8 +83,8 @@ Then [make it the default viewer](#make-it-the-default-viewer), so a double-clic
 ## Build and run
 
 ```sh
-git clone https://github.com/shlomi1993/simple-image-viewer.git
-cd simple-image-viewer
+git clone https://github.com/shlomi1993/pixstep.git
+cd pixstep
 scripts/build-release.sh
 open dist
 ```
