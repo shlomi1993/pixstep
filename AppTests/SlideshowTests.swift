@@ -59,6 +59,24 @@ final class SlideshowTests: ViewerTestCase {
         show.end()
     }
 
+    /// The slides once covered the controls, which worked but could not be seen.
+    func testMovingTheMouseShowsTheControlsAboveThePicture() throws {
+        start("1.jpg")
+        let window = try XCTUnwrap(NSApp.windows.first { $0.accessibilityIdentifier() == "slideshow" && $0.isVisible })
+        let stage = try XCTUnwrap(window.contentView)
+        let controls = try XCTUnwrap(stage.subviews.first)
+        XCTAssertTrue(controls.isHidden)
+        stage.mouseMoved(
+            with: NSEvent.mouseEvent(
+                with: .mouseMoved, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                clickCount: 0, pressure: 0)!)
+        XCTAssertFalse(controls.isHidden)
+        // The slides were added first, so the controls are above them as long as nothing is raised.
+        XCTAssertEqual(stage.layer?.sublayers?.map(\.zPosition).max(), 0)
+        waitUntil("they hide again", timeout: 5) { controls.isHidden }
+        show.end()
+    }
+
     func testStopsAtTheEndWithoutLoop() {
         set(false, Preferences.Key.loop)
         start("4.jpg")

@@ -5,6 +5,26 @@ import XCTest
 
 @testable import Pixstep
 
+/// Settings that exist only in memory, so that the developer's are never read or changed and no files are left behind.
+final class MemoryDefaults: UserDefaults {
+    private let values = Locked<[String: Any]>([:])
+    private let registered = Locked<[String: Any]>([:])
+
+    init() { super.init(suiteName: nil)! }
+
+    override func object(forKey key: String) -> Any? { values.withLock { $0[key] } ?? registered.withLock { $0[key] } }
+    override func set(_ value: Any?, forKey key: String) { values.withLock { $0[key] = value } }
+    override func set(_ value: Bool, forKey key: String) { set(value as Any?, forKey: key) }
+    override func removeObject(forKey key: String) { values.withLock { $0[key] = nil } }
+    override func register(defaults: [String: Any]) { registered.withLock { $0.merge(defaults) { $1 } } }
+    override func bool(forKey key: String) -> Bool { object(forKey: key) as? Bool ?? false }
+    override func string(forKey key: String) -> String? { object(forKey: key) as? String }
+    override func data(forKey key: String) -> Data? { object(forKey: key) as? Data }
+    override func array(forKey key: String) -> [Any]? { object(forKey: key) as? [Any] }
+    override func stringArray(forKey key: String) -> [String]? { object(forKey: key) as? [String] }
+    override func dictionary(forKey key: String) -> [String: Any]? { object(forKey: key) as? [String: Any] }
+}
+
 /// Runs a real viewer window inside the test process.
 @MainActor
 class ViewerTestCase: XCTestCase {
@@ -12,7 +32,6 @@ class ViewerTestCase: XCTestCase {
     private(set) var viewer: ViewerWindowController!
     /// Not the one the developer is using.
     let pasteboard = NSPasteboard(name: NSPasteboard.Name("PixstepTests"))
-    private let suite = "PixstepTests-\(ProcessInfo.processInfo.processIdentifier)"
 
     var app: AppDelegate { NSApp.delegate as! AppDelegate }
     var model: ViewerModel { viewer.model }
@@ -20,9 +39,7 @@ class ViewerTestCase: XCTestCase {
 
     override func setUp() async throws {
         fixtures = try Fixtures()
-        // Settings of our own, so that the developer's are never read or changed.
-        let settings = UserDefaults(suiteName: suite)!
-        settings.removePersistentDomain(forName: suite)
+        let settings = MemoryDefaults()
         settings.set(false, forKey: Preferences.Key.quitsWithLastWindow)
         settings.set(false, forKey: Preferences.Key.animates)
         Preferences.defaults = settings
@@ -32,9 +49,6 @@ class ViewerTestCase: XCTestCase {
     override func tearDown() async throws {
         app.viewers.forEach { $0.close() }
         ViewerModel.finishWriting()
-        Preferences.defaults.removePersistentDomain(forName: suite)
-        // Still in force until the process ends: the app must not quit when a test closes its last window.
-        Preferences.defaults.set(false, forKey: Preferences.Key.quitsWithLastWindow)
         fixtures.remove()
     }
 

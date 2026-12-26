@@ -233,10 +233,13 @@ private final class SlideStage: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layer?.backgroundColor = .black
+        // In a layer of their own, so that the front slide does not cover the controls.
+        let slides = CALayer()
+        layer?.addSublayer(slides)
         for slide in [back, front] {
             slide.contentsGravity = .resize
             slide.minificationFilter = .trilinear
-            layer?.addSublayer(slide)
+            slides.addSublayer(slide)
         }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
         setAccessibilityElement(true)

@@ -121,15 +121,23 @@ private struct BarMenu<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
     @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Menu {
             content
         } label: {
-            Text(title)
+            HStack(spacing: 4) {
+                Text(title)
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).accessibilityHidden(true)
+            }
+            .padding(.horizontal, 9).padding(.vertical, 4).contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 7).padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(isHovered ? 0.35 : 0)))
+        // These two keep the bar's text color. The usual menu style has its own.
+        .menuStyle(.button).buttonStyle(.plain)
+        .menuIndicator(.hidden).fixedSize()
+        .opacity(isEnabled ? 1 : 0.45)
+        .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(isHovered && isEnabled ? 0.35 : 0)))
         .onHover { isHovered = $0 }
     }
 }
@@ -146,6 +154,7 @@ struct ControlBar: View {
     var body: some View {
         let colors = BarColors(scheme: scheme)
         let hasImage = model.image != nil
+        let isFit = model.viewport.isFit || !hasImage
         ZStack {
             HStack {
                 Text(model.positionText).accessibilityIdentifier("status.position").accessibilityLabel("Position").accessibilityValue(model.positionText)
@@ -163,8 +172,8 @@ struct ControlBar: View {
                 IconButton("magnifyingglass", "Zoom", "button.zoom", colors.icon) { showsZoom.toggle() }.disabled(!hasImage)
                     .popover(isPresented: $showsZoom, arrowEdge: .top) { ZoomSlider(model: model, chrome: chrome) }
                 IconButton(
-                    model.viewport.isFit ? "1.magnifyingglass" : "arrow.up.left.and.down.right.and.arrow.up.right.and.down.left",
-                    model.viewport.isFit ? "Actual size (⌘0)" : "Best fit (⌘9)", "button.fit", colors.icon
+                    isFit ? "1.magnifyingglass" : "arrow.up.left.and.down.right.and.arrow.up.right.and.down.left",
+                    isFit ? "Actual size (⌘0)" : "Best fit (⌘9)", "button.fit", colors.icon
                 ) { chrome.perform(.zoom(.toggle)) }.disabled(!hasImage)
                 separator(colors)
                 IconButton("backward.end.fill", "Previous (←)", "button.previous", colors.icon) { chrome.perform(.previous) }.disabled(!model.canGoPrevious)
