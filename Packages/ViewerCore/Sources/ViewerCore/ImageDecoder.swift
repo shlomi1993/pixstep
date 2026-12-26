@@ -12,15 +12,26 @@ public enum DecodeError: Error, Equatable, Sendable {
 
 /// A picture ready to be displayed, already upright.
 public struct DecodedImage: @unchecked Sendable {
-    public let cgImage: CGImage
+    public let bitmap: Bitmap
     /// The full picture's size in pixels, upright. Larger than `cgImage` when that is a reduced version.
     public let pixelSize: CGSize
     public let orientation: Orientation
     public let typeIdentifier: String
     public let isAnimated: Bool
 
+    public var cgImage: CGImage { bitmap.cgImage }
+
+    init(bitmap: Bitmap, pixelSize: CGSize, from file: OpenedImage) {
+        self.bitmap = bitmap
+        self.pixelSize = pixelSize
+        orientation = file.orientation
+        typeIdentifier = file.typeIdentifier
+        isAnimated = file.isAnimated
+    }
+
+    /// Copies the pixels into memory made for display. Call it in the background.
     public init(cgImage: CGImage, pixelSize: CGSize, orientation: Orientation = .up, typeIdentifier: String = "public.image", isAnimated: Bool = false) {
-        self.cgImage = cgImage
+        bitmap = Bitmap(cgImage)
         self.pixelSize = pixelSize
         self.orientation = orientation
         self.typeIdentifier = typeIdentifier
@@ -28,7 +39,7 @@ public struct DecodedImage: @unchecked Sendable {
     }
 
     /// Memory used, in bytes.
-    public var cost: Int { cgImage.bytesPerRow * cgImage.height }
+    public var cost: Int { bitmap.cost }
     /// Displayed pixels per picture pixel. 1 means nothing was left out.
     public var resolution: CGFloat { pixelSize.width > 0 ? min(1, CGFloat(cgImage.width) / pixelSize.width) : 1 }
 }
@@ -63,8 +74,12 @@ public struct ImageDecoder: Sendable {
         var target = opened.longestSide
         if let maxPixel, Double(target) > Double(maxPixel) * 1.5 || !Self.canDecodeInFull(opened.storedSize) { target = min(target, maxPixel) }
 
+        let usesPreview = SupportedTypes.isRAW(opened.typeIdentifier) && maxPixel != nil
+        if !usesPreview, target == opened.longestSide, opened.storedSize != .zero, let bitmap = opened.wholeImage(), !bitmap.looksEmpty {
+            return DecodedImage(bitmap: bitmap, pixelSize: opened.orientation.orientedSize(opened.storedSize), from: opened)
+        }
         var image: CGImage?
-        if SupportedTypes.isRAW(opened.typeIdentifier), maxPixel != nil {
+        if usesPreview {
             // Cameras embed a full-size JPEG in RAW files. It appears in a fraction of the time developing the RAW data takes.
             image = opened.thumbnail(maxPixel: target, mode: kCGImageSourceCreateThumbnailFromImageIfAbsent)
             if let found = image, max(found.width, found.height) < min(target, 1600) { image = nil }
@@ -73,9 +88,7 @@ public struct ImageDecoder: Sendable {
             throw DecodeError.unreadable
         }
         let size = opened.storedSize == .zero ? CGSize(width: image.width, height: image.height) : opened.orientation.orientedSize(opened.storedSize)
-        return DecodedImage(
-            cgImage: Self.displayReady(image), pixelSize: size, orientation: opened.orientation, typeIdentifier: opened.typeIdentifier,
-            isAnimated: opened.isAnimated)
+        return DecodedImage(bitmap: Bitmap(image), pixelSize: size, from: opened)
     }
 
     /// The small preview many cameras embed, if there is one. Takes a few milliseconds even for very large files.
@@ -84,9 +97,7 @@ public struct ImageDecoder: Sendable {
         // Some cameras pad the preview with black bars to a different shape. That would flash on screen, so skip it.
         let size = opened.orientation.orientedSize(opened.storedSize)
         guard abs((CGFloat(image.width) / CGFloat(image.height)) / (size.width / size.height) - 1) < 0.02 else { return nil }
-        return DecodedImage(
-            cgImage: Self.displayReady(image), pixelSize: size, orientation: opened.orientation, typeIdentifier: opened.typeIdentifier,
-            isAnimated: opened.isAnimated)
+        return DecodedImage(bitmap: Bitmap(image), pixelSize: size, from: opened)
     }
 
     static func checkFile(_ url: URL) throws {
@@ -94,28 +105,6 @@ public struct ImageDecoder: Sendable {
         guard stat(url.path, &info) == 0 else { throw errno == EPERM || errno == EACCES ? DecodeError.accessDenied : .missing }
         guard info.st_size > 0 else { throw DecodeError.emptyFile }
         guard access(url.path, R_OK) == 0 else { throw DecodeError.accessDenied }
-    }
-
-    /// Converts unusual pixel formats to the one Core Animation uploads without converting on the main thread.
-    static func displayReady(_ image: CGImage) -> CGImage {
-        let isRGB = image.colorSpace?.model == .rgb
-        if isRGB, image.bitsPerComponent == 8, image.bitsPerPixel == 32 { return image }
-        let wide = image.bitsPerComponent > 8 || image.colorSpace?.model == .cmyk || image.colorSpace?.isWideGamutRGB == true
-        let fallback = CGColorSpace(name: wide ? CGColorSpace.displayP3 : CGColorSpace.sRGB)!
-        let space = isRGB && image.colorSpace?.supportsOutput == true && image.colorSpace.map { !CGColorSpaceUsesExtendedRange($0) } == true ? image.colorSpace! : fallback
-        return redraw(image, in: space) ?? redraw(image, in: fallback) ?? image
-    }
-
-    private static func redraw(_ image: CGImage, in space: CGColorSpace) -> CGImage? {
-        let opaque = [.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
-        let alpha: CGImageAlphaInfo = opaque ? .noneSkipFirst : .premultipliedFirst
-        guard
-            let context = CGContext(
-                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                bitmapInfo: alpha.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        else { return nil }
-        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return context.makeImage()
     }
 }
 
@@ -144,6 +133,13 @@ struct OpenedImage {
         let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue ?? 0
         storedSize = width > 0 && height > 0 ? CGSize(width: width, height: height) : .zero
         orientation = Orientation(exif: (properties[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value)
+    }
+
+    /// The picture in full size and upright. The fastest way, but blank instead of nil for damaged data.
+    func wholeImage() -> Bitmap? {
+        CGImageSourceCreateImageAtIndex(source, index, [kCGImageSourceShouldCache: false] as CFDictionary).flatMap {
+            Bitmap(drawing: $0, orientation: orientation)
+        }
     }
 
     func thumbnail(maxPixel: Int, mode: CFString?) -> CGImage? {

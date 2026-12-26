@@ -56,16 +56,27 @@ struct CommandBar: View {
             BarMenu(title: "Open") { OpenWithList(url: model.current?.url, chrome: chrome) }.disabled(!hasFile)
             Spacer(minLength: 8)
             BarMenu(title: "Sort: \(model.sortOrder.key.title)") {
-                Picker("Sort by", selection: Binding(get: { model.sortOrder.key }, set: { chrome.perform(.sort(PictureOrder($0, ascending: model.sortOrder.ascending))) })) {
+                Picker(
+                    "Sort by",
+                    selection: Binding(get: { model.sortOrder.key }, set: { chrome.perform(.sort(PictureOrder($0, ascending: model.sortOrder.ascending))) })
+                ) {
                     ForEach(SortKey.allCases, id: \.self) { Text($0.title).tag($0) }
                 }.pickerStyle(.inline).labelsHidden()
-                Picker("Direction", selection: Binding(get: { model.sortOrder.ascending }, set: { chrome.perform(.sort(PictureOrder(model.sortOrder.key, ascending: $0))) })) {
+                Picker(
+                    "Direction",
+                    selection: Binding(get: { model.sortOrder.ascending }, set: { chrome.perform(.sort(PictureOrder(model.sortOrder.key, ascending: $0))) })
+                ) {
                     Text("Ascending").tag(true)
                     Text("Descending").tag(false)
                 }.pickerStyle(.inline).labelsHidden()
             }.disabled(!hasFile).accessibilityIdentifier("command.sort")
-            Button { chrome.perform(.info) } label: { Image(systemName: "info.circle.fill").font(.system(size: 15)).foregroundStyle(colors.icon) }
-                .buttonStyle(.plain).padding(.horizontal, 6).disabled(!hasFile).help("Get Info (⌘I)").accessibilityLabel("Get Info").accessibilityIdentifier("command.info")
+            Button {
+                chrome.perform(.info)
+            } label: {
+                Image(systemName: "info.circle.fill").font(.system(size: 15)).foregroundStyle(colors.icon)
+            }
+            .buttonStyle(.plain).padding(.horizontal, 6).disabled(!hasFile).help("Get Info (⌘I)").accessibilityLabel("Get Info").accessibilityIdentifier(
+                "command.info")
         }
         .font(.system(size: 12.5))
         .foregroundStyle(colors.text)
@@ -112,10 +123,14 @@ private struct BarMenu<Content: View>: View {
     @State private var isHovered = false
 
     var body: some View {
-        Menu { content } label: { Text(title) }
-            .menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 7).padding(.vertical, 4)
-            .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(isHovered ? 0.35 : 0)))
-            .onHover { isHovered = $0 }
+        Menu {
+            content
+        } label: {
+            Text(title)
+        }
+        .menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 7).padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(isHovered ? 0.35 : 0)))
+        .onHover { isHovered = $0 }
     }
 }
 
@@ -136,7 +151,8 @@ struct ControlBar: View {
                 Text(model.positionText).accessibilityIdentifier("status.position").accessibilityLabel("Position").accessibilityValue(model.positionText)
                 Spacer(minLength: 340)
                 HStack(spacing: 10) {
-                    Text(model.dimensionsText).accessibilityIdentifier("status.dimensions").accessibilityLabel("Dimensions").accessibilityValue(model.dimensionsText)
+                    Text(model.dimensionsText).accessibilityIdentifier("status.dimensions").accessibilityLabel("Dimensions").accessibilityValue(
+                        model.dimensionsText)
                     Text(model.zoomText).frame(minWidth: 38, alignment: .trailing).accessibilityIdentifier("status.zoom").accessibilityLabel("Zoom")
                         .accessibilityValue(model.zoomText)
                 }
@@ -220,11 +236,15 @@ private struct SlideshowButton: View {
             ZStack {
                 Circle().fill(
                     RadialGradient(
-                        colors: [Color(red: 0.45, green: 0.74, blue: 1), Color(red: 0.07, green: 0.36, blue: 0.78)], center: .init(x: 0.5, y: 0.85), startRadius: 1, endRadius: 30))
-                Ellipse().fill(LinearGradient(colors: [.white.opacity(0.65), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom)).frame(width: 31, height: 18)
-                    .offset(y: -9)
+                        colors: [Color(red: 0.45, green: 0.74, blue: 1), Color(red: 0.07, green: 0.36, blue: 0.78)], center: .init(x: 0.5, y: 0.85),
+                        startRadius: 1, endRadius: 30))
+                Ellipse().fill(LinearGradient(colors: [.white.opacity(0.65), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom)).frame(
+                    width: 31, height: 18
+                )
+                .offset(y: -9)
                 Circle().strokeBorder(Color(red: 0.05, green: 0.25, blue: 0.55).opacity(0.7), lineWidth: 1)
-                Image(systemName: "play.rectangle.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 1, y: 1)
+                Image(systemName: "play.rectangle.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).shadow(
+                    color: .black.opacity(0.35), radius: 1, y: 1)
             }
             .frame(width: 44, height: 44)
             .brightness(isHovered && isEnabled ? 0.07 : 0)
@@ -249,11 +269,19 @@ private struct ZoomSlider: View {
     var body: some View {
         VStack(spacing: 8) {
             Text(model.zoomText).font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
-            Button { chrome.perform(.zoom(.zoomIn)) } label: { Image(systemName: "plus") }.accessibilityLabel("Zoom in").accessibilityIdentifier("zoom.in")
+            Button {
+                chrome.perform(.zoom(.zoomIn))
+            } label: {
+                Image(systemName: "plus")
+            }.accessibilityLabel("Zoom in").accessibilityIdentifier("zoom.in")
             Slider(value: Binding(get: { model.viewport.sliderValue }, set: { chrome.perform(.zoom(.slider($0))) }), in: 0...1)
                 .controlSize(.small).frame(width: 130).rotationEffect(.degrees(-90)).frame(width: 24, height: 134)
                 .accessibilityLabel("Zoom").accessibilityValue(model.zoomText).accessibilityIdentifier("zoom.slider")
-            Button { chrome.perform(.zoom(.zoomOut)) } label: { Image(systemName: "minus").frame(height: 10) }.accessibilityLabel("Zoom out").accessibilityIdentifier("zoom.out")
+            Button {
+                chrome.perform(.zoom(.zoomOut))
+            } label: {
+                Image(systemName: "minus").frame(height: 10)
+            }.accessibilityLabel("Zoom out").accessibilityIdentifier("zoom.out")
         }
         .buttonStyle(.borderless)
         .padding(.vertical, 12).frame(width: 58)
@@ -274,7 +302,8 @@ struct MessageView: View {
             case .loading: ProgressView().controlSize(.small)
             case .empty:
                 Image(systemName: "photo.on.rectangle").font(.system(size: 44, weight: .light)).foregroundStyle(.tertiary)
-                Text(model.playlist.source == .selection ? "Open a picture, or drop one here." : "There are no pictures in this folder.").foregroundStyle(.secondary)
+                Text(model.playlist.source == .selection ? "Open a picture, or drop one here." : "There are no pictures in this folder.").foregroundStyle(
+                    .secondary)
                 Button("Open…") { chrome.perform(.open) }.padding(.top, 4)
             case .failed(let error):
                 Image(systemName: "photo.badge.exclamationmark").font(.system(size: 40, weight: .light)).foregroundStyle(.tertiary)
@@ -318,7 +347,11 @@ struct BannerView: View {
             case nil: EmptyView()
             }
             Spacer(minLength: 0)
-            Button { model.banner = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless).accessibilityLabel("Dismiss")
+            Button {
+                model.banner = nil
+            } label: {
+                Image(systemName: "xmark")
+            }.buttonStyle(.borderless).accessibilityLabel("Dismiss")
         }
         .font(.system(size: 12))
         .padding(.horizontal, 12)

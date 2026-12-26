@@ -64,7 +64,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     var frontViewer: ViewerWindowController? {
         // The list of windows also has closed ones.
-        NSApp.orderedWindows.lazy.compactMap { $0.windowController as? ViewerWindowController }.first { front in viewers.contains { $0 === front } } ?? viewers.last
+        NSApp.orderedWindows.lazy.compactMap { $0.windowController as? ViewerWindowController }.first { front in viewers.contains { $0 === front } }
+            ?? viewers.last
     }
 
     private func newViewer() -> ViewerWindowController {

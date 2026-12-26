@@ -275,7 +275,8 @@ final class FileActionTests: ViewerTestCase {
         ["a.jpg", "b.jpg", "c.jpg"].forEach { try? FileManager.default.removeItem(at: fixtures.url($0)) }
         waitUntil("nothing is left") { self.model.current == nil }
         for action in [
-            #selector(ViewerWindowController.goToNext(_:)), #selector(ViewerWindowController.rotateRight(_:)), #selector(ViewerWindowController.deletePicture(_:)),
+            #selector(ViewerWindowController.goToNext(_:)), #selector(ViewerWindowController.rotateRight(_:)),
+            #selector(ViewerWindowController.deletePicture(_:)),
             #selector(ViewerWindowController.startSlideshow(_:)), #selector(ViewerWindowController.printPicture(_:)),
         ] { XCTAssertFalse(isEnabled(action), "\(action)") }
     }

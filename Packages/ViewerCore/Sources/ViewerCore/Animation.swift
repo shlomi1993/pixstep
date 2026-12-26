@@ -8,10 +8,19 @@ public struct AnimationInfo: Equatable, Sendable {
     public let loopCount: Int
 
     private static let formats: [(type: String, dictionary: CFString, unclamped: CFString, delay: CFString, loops: CFString)] = [
-        ("com.compuserve.gif", kCGImagePropertyGIFDictionary, kCGImagePropertyGIFUnclampedDelayTime, kCGImagePropertyGIFDelayTime, kCGImagePropertyGIFLoopCount),
+        (
+            "com.compuserve.gif", kCGImagePropertyGIFDictionary, kCGImagePropertyGIFUnclampedDelayTime, kCGImagePropertyGIFDelayTime,
+            kCGImagePropertyGIFLoopCount
+        ),
         ("public.png", kCGImagePropertyPNGDictionary, kCGImagePropertyAPNGUnclampedDelayTime, kCGImagePropertyAPNGDelayTime, kCGImagePropertyAPNGLoopCount),
-        ("org.webmproject.webp", kCGImagePropertyWebPDictionary, kCGImagePropertyWebPUnclampedDelayTime, kCGImagePropertyWebPDelayTime, kCGImagePropertyWebPLoopCount),
-        ("public.heics", kCGImagePropertyHEICSDictionary, kCGImagePropertyHEICSUnclampedDelayTime, kCGImagePropertyHEICSDelayTime, kCGImagePropertyHEICSLoopCount),
+        (
+            "org.webmproject.webp", kCGImagePropertyWebPDictionary, kCGImagePropertyWebPUnclampedDelayTime, kCGImagePropertyWebPDelayTime,
+            kCGImagePropertyWebPLoopCount
+        ),
+        (
+            "public.heics", kCGImagePropertyHEICSDictionary, kCGImagePropertyHEICSUnclampedDelayTime, kCGImagePropertyHEICSDelayTime,
+            kCGImagePropertyHEICSLoopCount
+        ),
     ]
 
     public init(delays: [TimeInterval], loopCount: Int) {
@@ -55,7 +64,7 @@ public final class AnimationFrames: @unchecked Sendable {
         self.info = info
     }
 
-    public func frame(_ index: Int) -> CGImage? {
-        CGImageSourceCreateImageAtIndex(source, index, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary).map(ImageDecoder.displayReady)
+    public func frame(_ index: Int) -> Bitmap? {
+        CGImageSourceCreateImageAtIndex(source, index, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary).map(Bitmap.init)
     }
 }

@@ -48,7 +48,10 @@ public struct ImageMetadata: Equatable, Sendable {
         let size = opened.orientation.orientedSize(opened.storedSize)
         if size != .zero {
             let megapixels = size.width * size.height / 1_000_000
-            rows.append(Row(label: "Dimensions", value: "\(Int(size.width)) × \(Int(size.height))" + (megapixels >= 0.1 ? String(format: " (%.1f MP)", megapixels) : "")))
+            rows.append(
+                Row(
+                    label: "Dimensions", value: "\(Int(size.width)) × \(Int(size.height))" + (megapixels >= 0.1 ? String(format: " (%.1f MP)", megapixels) : "")
+                ))
         }
         if let dpi = number(kCGImagePropertyDPIWidth), dpi > 0 { rows.append(Row(label: "Resolution", value: "\(Int(dpi.rounded())) dpi")) }
         if let model = properties[kCGImagePropertyColorModel] as? String {
@@ -75,14 +78,19 @@ public struct ImageMetadata: Equatable, Sendable {
         if let time = number(kCGImagePropertyExifExposureTime), time > 0 {
             rows.append(Row(label: "Exposure", value: time < 0.5 ? "1/\(Int((1 / time).rounded())) s" : String(format: "%g s", time)))
         }
-        if let aperture = number(kCGImagePropertyExifFNumber) { rows.append(Row(label: "Aperture", value: String(format: "f/%g", (aperture * 10).rounded() / 10))) }
+        if let aperture = number(kCGImagePropertyExifFNumber) {
+            rows.append(Row(label: "Aperture", value: String(format: "f/%g", (aperture * 10).rounded() / 10)))
+        }
         if let iso = (exif[kCGImagePropertyExifISOSpeedRatings] as? [NSNumber])?.first { rows.append(Row(label: "ISO", value: "\(iso)")) }
-        if let focal = number(kCGImagePropertyExifFocalLength) { rows.append(Row(label: "Focal length", value: String(format: "%g mm", (focal * 10).rounded() / 10))) }
+        if let focal = number(kCGImagePropertyExifFocalLength) {
+            rows.append(Row(label: "Focal length", value: String(format: "%g mm", (focal * 10).rounded() / 10)))
+        }
         return rows
     }
 
     private static func locationRows(_ properties: [CFString: Any]) -> [Row] {
-        guard let gps = properties[kCGImagePropertyGPSDictionary] as? [CFString: Any], let latitude = (gps[kCGImagePropertyGPSLatitude] as? NSNumber)?.doubleValue,
+        guard let gps = properties[kCGImagePropertyGPSDictionary] as? [CFString: Any],
+            let latitude = (gps[kCGImagePropertyGPSLatitude] as? NSNumber)?.doubleValue,
             let longitude = (gps[kCGImagePropertyGPSLongitude] as? NSNumber)?.doubleValue
         else { return [] }
         let north = gps[kCGImagePropertyGPSLatitudeRef] as? String ?? "N"

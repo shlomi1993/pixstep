@@ -184,7 +184,9 @@ private final class PictureProvider: NSObject, NSPasteboardItemDataProvider {
     }
 
     func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
-        guard let image = try? Pictures.decoder.decode(url, maxPixel: 8192), let turned = ImageExporter.render(image.cgImage, quarterTurns: turns) else { return }
+        guard let image = try? Pictures.decoder.decode(url, maxPixel: 8192), let turned = ImageExporter.render(image.cgImage, quarterTurns: turns) else {
+            return
+        }
         item.setData(NSBitmapImageRep(cgImage: turned).tiffRepresentation ?? Data(), forType: type)
     }
 }
@@ -204,7 +206,8 @@ private final class PrintedPicture: NSView {
         let scale = min(bounds.width / CGFloat(picture.width), bounds.height / CGFloat(picture.height))
         let size = NSSize(width: CGFloat(picture.width) * scale, height: CGFloat(picture.height) * scale)
         NSGraphicsContext.current?.cgContext.interpolationQuality = .high
-        NSGraphicsContext.current?.cgContext.draw(picture, in: NSRect(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2, width: size.width, height: size.height))
+        NSGraphicsContext.current?.cgContext.draw(
+            picture, in: NSRect(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2, width: size.width, height: size.height))
     }
 }
 

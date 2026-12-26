@@ -29,7 +29,8 @@ final class BrowsingTests: ViewerTestCase {
         (1...5).forEach { fixtures.small("\($0).jpg") }
         open(fixtures.url("3.jpg"))
         for (key, modifiers, expected) in [
-            (Self.pageDown, [], "4"), (Self.pageUp, [], "3"), (Self.space, [], "4"), (Self.space, .shift, "3"), (Self.home, [], "1"), (Self.end, [], "5"), (Self.left, [], "4"),
+            (Self.pageDown, [], "4"), (Self.pageUp, [], "3"), (Self.space, [], "4"), (Self.space, .shift, "3"), (Self.home, [], "1"), (Self.end, [], "5"),
+            (Self.left, [], "4"),
         ] as [(UInt16, NSEvent.ModifierFlags, String)] {
             press(key, "", modifiers)
             settle()

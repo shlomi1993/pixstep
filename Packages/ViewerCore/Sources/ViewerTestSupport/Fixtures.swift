@@ -51,7 +51,8 @@ public final class Fixtures {
         }
         let hue = random()
         let sky = CGGradient(colorsSpace: nil, colors: [color(hue, 1), color(hue + 0.25, 0.75)] as CFArray, locations: nil)!
-        context.drawLinearGradient(sky, start: CGPoint(x: 0, y: h * 0.3), end: CGPoint(x: w * 0.3, y: h), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        context.drawLinearGradient(
+            sky, start: CGPoint(x: 0, y: h * 0.3), end: CGPoint(x: w * 0.3, y: h), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
         context.setFillColor(CGColor(srgbRed: 1, green: 0.97, blue: 0.85, alpha: 0.95))
         let sun = min(w, h) * 0.12
         context.fillEllipse(in: CGRect(x: w * (0.15 + 0.7 * random()), y: h * 0.68, width: sun, height: sun))

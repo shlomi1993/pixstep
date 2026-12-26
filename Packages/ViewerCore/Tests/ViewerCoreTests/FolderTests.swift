@@ -12,7 +12,9 @@ final class FolderScannerTests: XCTestCase {
     private func names() throws -> Set<String> { Set(try FolderScanner.scan(fixtures.folder).map(\.name)) }
 
     func testFindsPicturesAndIgnoresEverythingElse() throws {
-        ["a.jpg", "b.JPEG", "c.PNG", "d.gif", "e.heic", "f.webp", "g.tif", "h.bmp", "i.ico", "j.cr2", "k.svg", "l.jfif"].forEach { fixtures.data($0, Data([1])) }
+        ["a.jpg", "b.JPEG", "c.PNG", "d.gif", "e.heic", "f.webp", "g.tif", "h.bmp", "i.ico", "j.cr2", "k.svg", "l.jfif"].forEach {
+            fixtures.data($0, Data([1]))
+        }
         ["notes.txt", "movie.mov", "doc.pdf", "archive.zip", "noextension", "jpg"].forEach { fixtures.data($0, Data([1])) }
         XCTAssertEqual(try names(), ["a.jpg", "b.JPEG", "c.PNG", "d.gif", "e.heic", "f.webp", "g.tif", "h.bmp", "i.ico", "j.cr2", "k.svg", "l.jfif"])
     }
@@ -153,5 +155,25 @@ final class FolderWatcherTests: XCTestCase {
         watcher.stop()
         fixtures.data("late.jpg", Data([1]))
         wait(for: [unexpected], timeout: 0.5)
+    }
+}
+
+/// Scanning and sorting must not be what the user waits for.
+final class FolderPerformanceTests: XCTestCase {
+    func testScanAndSortFiveThousandFiles() throws {
+        let fixtures = try Fixtures()
+        defer { fixtures.remove() }
+        try fixtures.many(5000, width: 32, height: 24)
+        var samples: [Double] = []
+        measure {
+            let start = Date()
+            let items = SortEngine.sorted((try? FolderScanner.scan(fixtures.folder)) ?? [], by: PictureOrder(.name))
+            samples.append(Date().timeIntervalSince(start) * 1000)
+            XCTAssertEqual(items.count, 5000)
+            XCTAssertEqual(items[1].name, "photo 2.jpg")
+        }
+        let median = samples.sorted()[samples.count / 2]
+        print(String(format: "perf: scan and sort 5,000 files: median %.0f ms, worst %.0f ms", median, samples.max()!))
+        XCTAssertLessThan(median, 500)
     }
 }

@@ -26,7 +26,8 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
 
     init(items: [ImageItem], start: Int, frame: NSRect) {
         self.items = items
-        sequence = SlideshowSequence(count: items.count, start: start, shuffled: Preferences.slideshowShuffles, loops: Preferences.slideshowLoops, using: &random)
+        sequence = SlideshowSequence(
+            count: items.count, start: start, shuffled: Preferences.slideshowShuffles, loops: Preferences.slideshowLoops, using: &random)
         window = SlideshowWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         super.init()
         window.isReleasedWhenClosed = false
@@ -90,7 +91,8 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
                 switch result {
                 case .success(let image):
                     self.failuresInARow = 0
-                    self.stage.show(image, item: item, transition: Preferences.slideshowTransition, forward: forward, seconds: Preferences.slideshowSpeed.seconds)
+                    self.stage.show(
+                        image, item: item, transition: Preferences.slideshowTransition, forward: forward, seconds: Preferences.slideshowSpeed.seconds)
                     self.schedule()
                 case .failure:
                     // Skip it. If nothing can be displayed, stop instead of searching forever.
@@ -101,14 +103,18 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
         }
         Pictures.loader.prefetch(sequence.upcoming.map { [items[$0]] } ?? [], owner: owner)
         if NSWorkspace.shared.isVoiceOverEnabled {
-            NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: item.name, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+            NSAccessibility.post(
+                element: NSApp as Any, notification: .announcementRequested,
+                userInfo: [.announcement: item.name, .priority: NSAccessibilityPriorityLevel.high.rawValue])
         }
     }
 
     private func schedule() {
         timer?.invalidate()
         guard isPlaying else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: Preferences.slideshowSpeed.seconds, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.next() } }
+        timer = Timer.scheduledTimer(withTimeInterval: Preferences.slideshowSpeed.seconds, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.next() }
+        }
     }
 
     // MARK: Options
@@ -187,7 +193,9 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
         add("Shuffle", #selector(toggleShuffle), on: Preferences.slideshowShuffles)
         add("Loop", #selector(toggleLoop), on: Preferences.slideshowLoops)
         menu.addItem(.separator())
-        for (tag, speed) in SlideshowSpeed.allCases.enumerated() { add("Speed: \(speed.title)", #selector(setSpeed(_:)), tag: tag, on: speed == Preferences.slideshowSpeed) }
+        for (tag, speed) in SlideshowSpeed.allCases.enumerated() {
+            add("Speed: \(speed.title)", #selector(setSpeed(_:)), tag: tag, on: speed == Preferences.slideshowSpeed)
+        }
         menu.addItem(.separator())
         add("Exit", #selector(menuExit))
         return menu
@@ -205,7 +213,9 @@ private final class SlideshowWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
     override func keyDown(with event: NSEvent) { if onKey?(event) != true { super.keyDown(with: event) } }
-    override func performKeyEquivalent(with event: NSEvent) -> Bool { event.type == .keyDown && onKey?(event) == true || super.performKeyEquivalent(with: event) }
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        event.type == .keyDown && onKey?(event) == true || super.performKeyEquivalent(with: event)
+    }
 }
 
 /// Two layers that take turns showing pictures.
@@ -256,7 +266,9 @@ private final class SlideStage: NSView {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = visible ? 0.15 : 0.4
             controls.animator().alphaValue = visible ? 1 : 0
-        } completionHandler: { MainActor.assumeIsolated { if controls.alphaValue == 0 { controls.isHidden = true } } }
+        } completionHandler: {
+            MainActor.assumeIsolated { if controls.alphaValue == 0 { controls.isHidden = true } }
+        }
     }
 
     var isPointerOverControls: Bool {
@@ -276,7 +288,7 @@ private final class SlideStage: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         front.removeAllAnimations()
-        front.contents = image.cgImage
+        front.contents = image.bitmap.contents
         front.bounds = CGRect(origin: .zero, size: size)
         front.position = CGPoint(x: bounds.midX, y: bounds.midY)
         front.zPosition = 1
@@ -305,7 +317,7 @@ private final class SlideStage: NSView {
             player = AnimationPlayer(url: item.url) { frame in
                 CATransaction.begin()
                 CATransaction.setDisableActions(true)
-                slide.contents = frame
+                slide.contents = frame.contents
                 CATransaction.commit()
             }
         }
@@ -313,7 +325,9 @@ private final class SlideStage: NSView {
 
     func stop() { player = nil }
 
-    private func animate(_ slide: CALayer, _ key: String, from: CGFloat, to: CGFloat, _ duration: TimeInterval, timing: CAMediaTimingFunctionName = .easeInEaseOut) {
+    private func animate(
+        _ slide: CALayer, _ key: String, from: CGFloat, to: CGFloat, _ duration: TimeInterval, timing: CAMediaTimingFunctionName = .easeInEaseOut
+    ) {
         let animation = CABasicAnimation(keyPath: key)
         animation.fromValue = from
         animation.toValue = to

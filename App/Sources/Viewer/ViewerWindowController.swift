@@ -49,7 +49,9 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
             let shifted = other.frame.offsetBy(dx: 24, dy: -24)
             return screen.contains(shifted) ? shifted : NSRect(origin: NSPoint(x: screen.minX + 20, y: screen.maxY - shifted.height - 20), size: shifted.size)
         }
-        if let saved = Preferences.windowFrame, NSScreen.screens.contains(where: { $0.visibleFrame.intersection(saved).width > 100 && $0.visibleFrame.intersection(saved).height > 100 }) {
+        if let saved = Preferences.windowFrame,
+            NSScreen.screens.contains(where: { $0.visibleFrame.intersection(saved).width > 100 && $0.visibleFrame.intersection(saved).height > 100 })
+        {
             return saved
         }
         let size = NSSize(width: min(1100, screen.width * 0.75), height: min(780, screen.height * 0.8))
@@ -243,7 +245,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case #selector(zoomIn(_:)): return hasImage && model.viewport.zoom < Viewport.maximumZoom
         case #selector(zoomOut(_:)): return hasImage && !model.viewport.isFit
         case #selector(rotateLeft(_:)), #selector(rotateRight(_:)), #selector(exportPicture(_:)), #selector(printPicture(_:)): return hasImage
-        case #selector(startSlideshow(_:)), #selector(saveAs(_:)), #selector(sharePicture(_:)), #selector(revealInFinder(_:)), #selector(setAsDesktopPicture(_:)),
+        case #selector(startSlideshow(_:)), #selector(saveAs(_:)), #selector(sharePicture(_:)), #selector(revealInFinder(_:)),
+            #selector(setAsDesktopPicture(_:)),
             #selector(deletePicture(_:)), #selector(copy(_:)), #selector(copyPath(_:)), #selector(openWith(_:)):
             return hasFile
         case #selector(sortByKey(_:)):

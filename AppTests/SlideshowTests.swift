@@ -26,7 +26,8 @@ final class SlideshowTests: ViewerTestCase {
         let window = NSApp.windows.first { $0.accessibilityIdentifier() == "slideshow" && $0.isVisible }!
         window.keyDown(
             with: NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "",
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: "",
+                charactersIgnoringModifiers: "",
                 isARepeat: false, keyCode: code)!)
     }
 

@@ -38,7 +38,10 @@ final class SortEngineTests: XCTestCase {
     }
 
     func testDatesAndSize() {
-        let items = [item("a.jpg", size: 30, modified: 3, created: 1), item("b.jpg", size: 10, modified: 1, created: 3), item("c.jpg", size: 20, modified: 2, created: 2)]
+        let items = [
+            item("a.jpg", size: 30, modified: 3, created: 1), item("b.jpg", size: 10, modified: 1, created: 3),
+            item("c.jpg", size: 20, modified: 2, created: 2),
+        ]
         XCTAssertEqual(names(items, .dateModified), ["b.jpg", "c.jpg", "a.jpg"])
         XCTAssertEqual(names(items, .dateCreated), ["a.jpg", "c.jpg", "b.jpg"])
         XCTAssertEqual(names(items, .size, ascending: false), ["a.jpg", "c.jpg", "b.jpg"])

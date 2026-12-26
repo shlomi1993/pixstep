@@ -29,8 +29,8 @@ public final class ImageCache: @unchecked Sendable {
 
     public init(costLimit: Int = ImageCache.recommendedLimit) { self.costLimit = costLimit }
 
-    /// 1/16 of memory, between 256 MB and 1 GB.
-    public static var recommendedLimit: Int { min(max(Int(ProcessInfo.processInfo.physicalMemory / 16), 256 << 20), 1 << 30) }
+    /// 1/32 of memory, between 256 MB and 1 GB.
+    public static var recommendedLimit: Int { min(max(Int(ProcessInfo.processInfo.physicalMemory / 32), 256 << 20), 1 << 30) }
 
     public var totalCost: Int { state.withLock { $0.cost } }
     public var count: Int { state.withLock { $0.slots.count } }
@@ -53,7 +53,9 @@ public final class ImageCache: @unchecked Sendable {
             state.cost += entry.cost - (state.slots[key]?.entry.cost ?? 0)
             state.slots[key] = Slot(entry: entry, lastUse: state.clock)
             // The newest entry stays even if it is larger than the limit on its own: it is about to be displayed.
-            while state.cost > costLimit, let oldest = state.slots.filter({ $0.key != key && $0.value.entry.cost > 0 }).min(by: { $0.value.lastUse < $1.value.lastUse }) {
+            while state.cost > costLimit,
+                let oldest = state.slots.filter({ $0.key != key && $0.value.entry.cost > 0 }).min(by: { $0.value.lastUse < $1.value.lastUse })
+            {
                 state.cost -= oldest.value.entry.cost
                 state.slots[oldest.key] = nil
             }

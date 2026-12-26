@@ -57,7 +57,7 @@ public final class RegionDecoder: @unchecked Sendable {
         return tiles.sorted { distance($0) < distance($1) }
     }
 
-    public func decode(_ tile: Tile) -> CGImage? {
+    public func decode(_ tile: Tile) -> Bitmap? {
         let area = frame(of: tile)
         guard !area.isNull, let image = image(factor: tile.factor) else { return nil }
         // ImageIO rounds the reduced size, so use the size it really returned.
@@ -68,14 +68,10 @@ public final class RegionDecoder: @unchecked Sendable {
         let space = image.colorSpace?.model == .rgb && image.colorSpace?.supportsOutput == true ? image.colorSpace! : CGColorSpace(name: CGColorSpace.sRGB)!
         let width = max(1, Int((area.width / CGFloat(tile.factor)).rounded()))
         let height = max(1, Int((area.height / CGFloat(tile.factor)).rounded()))
-        guard
-            let context = CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        else { return nil }
-        context.interpolationQuality = tile.factor == 1 ? .none : .medium
-        context.draw(part, in: CGRect(x: 0, y: 0, width: width, height: height))
-        return context.makeImage()
+        return Bitmap(width: width, height: height, space: space, opaque: false) { context in
+            context.interpolationQuality = tile.factor == 1 ? .none : .medium
+            context.draw(part, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
     }
 
     /// A lazy image: pixels are decoded only when part of it is drawn.

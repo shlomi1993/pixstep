@@ -29,6 +29,8 @@ run app-canvas PixstepTests/CanvasTests &
 run app-files PixstepTests/RobustnessTests PixstepTests/SlideshowTests &
 run app-actions PixstepTests/RotationTests PixstepTests/FileActionTests &
 wait
+# Alone, because anything running at the same time would distort the measurements.
+run performance PixstepTests/PerformanceTests
 [[ "${1:-}" == "--ui" ]] && run ui PixstepUITests
 
 failed=0

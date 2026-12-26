@@ -81,7 +81,9 @@ public enum RotationWriter {
 
     private static func copy(_ source: CGImageSource, type: String, orientation: Orientation) throws -> Data {
         let output = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(output, type as CFString, CGImageSourceGetCount(source), nil) else { throw RotationError.failed }
+        guard let destination = CGImageDestinationCreateWithData(output, type as CFString, CGImageSourceGetCount(source), nil) else {
+            throw RotationError.failed
+        }
         let options = [kCGImageDestinationOrientation: orientation.rawValue] as CFDictionary
         guard GuardedCopyImageSource(destination, source, options) else { throw RotationError.failed }
         return output as Data
@@ -150,7 +152,9 @@ struct JPEGOrientationTag {
         for i in 0..<count {
             let entry = directory + 2 + i * 12
             // Tag 0x0112, type SHORT, one value.
-            if read(entry, 2) == 0x0112 { return read(entry + 2, 2) == 3 && read(entry + 4, 4) == 1 && read(entry + 8, 2) != nil ? (tiffStart + entry + 8, bigEndian) : nil }
+            if read(entry, 2) == 0x0112 {
+                return read(entry + 2, 2) == 3 && read(entry + 4, 4) == 1 && read(entry + 8, 2) != nil ? (tiffStart + entry + 8, bigEndian) : nil
+            }
         }
         return nil
     }

@@ -1,3 +1,4 @@
+import IOSurface
 import ImageIO
 import ViewerTestSupport
 import XCTest
@@ -95,6 +96,48 @@ final class ImageDecoderTests: XCTestCase {
         XCTAssertEqual(try decoder.decode(url, maxPixel: 100).cgImage.colorSpace?.isWideGamutRGB, true)
     }
 
+    /// The window server and the exporter must see the same pixels, without a second copy.
+    func testDisplayAndExportShareOneCopy() throws {
+        let transparent = CGContext(
+            data: nil, width: 30, height: 20, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        for (image, isOpaque) in [(Fixtures.corners(width: 301, height: 201), true), (transparent.makeImage()!, false)] {
+            let bitmap = Bitmap(image)
+            let surface = try XCTUnwrap(bitmap.contents as? IOSurface)
+            XCTAssertEqual([surface.width, surface.height], [image.width, image.height])
+            XCTAssertEqual(surface.baseAddress.load(fromByteOffset: 3, as: UInt8.self), isOpaque ? 255 : 0, "alpha as the window server sees it")
+            XCTAssertEqual(bitmap.cgImage.alphaInfo, isOpaque ? .noneSkipFirst : .premultipliedFirst)
+            XCTAssertNotNil(IOSurfaceCopyValue(unsafeBitCast(surface, to: IOSurfaceRef.self), kIOSurfaceColorSpace))
+            XCTAssertGreaterThanOrEqual(bitmap.cost, image.width * image.height * 4)
+        }
+        // The pixels outlive everything but the image.
+        let image = autoreleasepool { Bitmap(Fixtures.corners(width: 300, height: 200)).cgImage }
+        XCTAssertEqual(Fixtures.cornerLetters(image), "RGYB")
+    }
+
+    /// Turning while decoding must move pixels, not blend them.
+    func testOrientationIsAppliedPixelByPixel() throws {
+        let width = 7, height = 5
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+        let pixels = context.data!.bindMemory(to: UInt32.self, capacity: width * height)
+        for i in 0..<(width * height) { pixels[i] = 0xFF00_0000 | UInt32(i * 7) << 16 | UInt32(255 - i * 5) << 8 | UInt32(i * 3) }
+        for value in 1...8 {
+            let orientation = Orientation(exif: UInt32(value))
+            let bitmap = try XCTUnwrap(Bitmap(drawing: context.makeImage()!, orientation: orientation))
+            let surface = try XCTUnwrap(bitmap.contents as? IOSurface)
+            let transform = orientation.transform(storedSize: CGSize(width: width, height: height))
+            for y in 0..<height {
+                for x in 0..<width {
+                    let to = CGPoint(x: Double(x) + 0.5, y: Double(y) + 0.5).applying(transform)
+                    let found = surface.baseAddress.load(fromByteOffset: Int(to.y) * surface.bytesPerRow + Int(to.x) * 4, as: UInt32.self)
+                    XCTAssertEqual(found, pixels[y * width + x], "orientation \(value) at \(x), \(y)")
+                }
+            }
+        }
+    }
+
     func testBadFilesGiveClearErrors() throws {
         func error(_ url: URL) -> DecodeError? {
             do { _ = try decoder.decode(url, maxPixel: 100) } catch { return error as? DecodeError }
@@ -116,7 +159,9 @@ final class ImageDecoderTests: XCTestCase {
     }
 
     func testWrongExtensionStillOpens() throws {
-        XCTAssertEqual(try decoder.decode(fixtures.write(Fixtures.corners(width: 20, height: 20), "really-png.jpg", type: "public.png"), maxPixel: 100).typeIdentifier, "public.png")
+        XCTAssertEqual(
+            try decoder.decode(fixtures.write(Fixtures.corners(width: 20, height: 20), "really-png.jpg", type: "public.png"), maxPixel: 100).typeIdentifier,
+            "public.png")
     }
 
     func testIconsUseTheirLargestVersion() throws {
@@ -128,7 +173,9 @@ final class ImageDecoderTests: XCTestCase {
     }
 
     func testSVGUsesTheSuppliedRenderer() throws {
-        let decoder = ImageDecoder { _, maxPixel in DecodedImage(cgImage: Fixtures.corners(width: maxPixel, height: 10), pixelSize: CGSize(width: maxPixel, height: 10)) }
+        let decoder = ImageDecoder { _, maxPixel in
+            DecodedImage(cgImage: Fixtures.corners(width: maxPixel, height: 10), pixelSize: CGSize(width: maxPixel, height: 10))
+        }
         XCTAssertEqual(try decoder.decode(fixtures.svg("a.svg"), maxPixel: 77).cgImage.width, 77)
     }
 
@@ -149,7 +196,7 @@ final class ImageDecoderTests: XCTestCase {
         XCTAssertEqual(frames.info.delays.count, 5)
         XCTAssertEqual(frames.info.delays[0], 0.07, accuracy: 0.001)
         XCTAssertEqual(frames.info.loopCount, 0)
-        XCTAssertEqual(frames.frame(4)?.width, 120)
+        XCTAssertEqual(frames.frame(4)?.cgImage.width, 120)
         XCTAssertNil(frames.frame(99))
         XCTAssertNil(AnimationFrames(url: fixtures.small("still.jpg")))
         XCTAssertEqual(AnimationInfo.effectiveDelay(0), 0.1)
@@ -194,7 +241,7 @@ final class RegionDecoderTests: XCTestCase {
             for factor in [1, 2] {
                 let tiles = decoder.tiles(covering: CGRect(origin: .zero, size: decoder.storedSize), factor: factor)
                 for tile in tiles {
-                    let image = try XCTUnwrap(decoder.decode(tile))
+                    let image = try XCTUnwrap(decoder.decode(tile)).cgImage
                     let frame = decoder.frame(of: tile)
                     XCTAssertEqual(image.width, Int(frame.width) / factor)
                     let color = Fixtures.color(of: image, x: 0.25, y: 0.25)
@@ -504,7 +551,8 @@ final class MetadataAndExportTests: XCTestCase {
                 ] as [CFString: Any],
                 kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFMake: "Canon", kCGImagePropertyTIFFModel: "Canon EOS R5"],
                 kCGImagePropertyGPSDictionary: [
-                    kCGImagePropertyGPSLatitude: 32.08, kCGImagePropertyGPSLatitudeRef: "N", kCGImagePropertyGPSLongitude: 34.78, kCGImagePropertyGPSLongitudeRef: "E",
+                    kCGImagePropertyGPSLatitude: 32.08, kCGImagePropertyGPSLatitudeRef: "N", kCGImagePropertyGPSLongitude: 34.78,
+                    kCGImagePropertyGPSLongitudeRef: "E",
                 ] as [CFString: Any],
             ])
     }
@@ -528,7 +576,8 @@ final class MetadataAndExportTests: XCTestCase {
     }
 
     func testDates() throws {
-        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute, .second], from: try XCTUnwrap(ImageMetadata.parseEXIFDate("2024:07:31 18:05:09")))
+        let parts = Calendar(identifier: .gregorian).dateComponents(
+            [.year, .month, .day, .hour, .minute, .second], from: try XCTUnwrap(ImageMetadata.parseEXIFDate("2024:07:31 18:05:09")))
         XCTAssertEqual([parts.year, parts.month, parts.day, parts.hour, parts.minute, parts.second], [2024, 7, 31, 18, 5, 9])
         for bad in ["", "0000:00:00 00:00:00", "2024:13:01 00:00:00", "yesterday"] { XCTAssertNil(ImageMetadata.parseEXIFDate(bad), bad) }
     }
@@ -557,7 +606,8 @@ final class MetadataAndExportTests: XCTestCase {
             XCTAssertFalse(format.title.isEmpty)
         }
         XCTAssertEqual(ImageMetadata(item: try FolderScanner.item(for: fixtures.url("out.jpg")))["Camera"], "Canon EOS R5")
-        XCTAssertThrowsError(try ImageExporter.export(image, metadataFrom: nil, quarterTurns: 0, as: .png, quality: 1, to: URL(fileURLWithPath: "/no/such/folder/x.png")))
+        XCTAssertThrowsError(
+            try ImageExporter.export(image, metadataFrom: nil, quarterTurns: 0, as: .png, quality: 1, to: URL(fileURLWithPath: "/no/such/folder/x.png")))
     }
 
     func testCopyKeepsTheBytesOrOnlyTurnsTheCopy() throws {

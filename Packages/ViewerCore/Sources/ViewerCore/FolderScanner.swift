@@ -58,7 +58,9 @@ public enum FolderScanner {
             if let same = try? self.item(for: item.url) { return same }
             guard let id = item.fileID else { return nil }
             let folder = item.url.deletingLastPathComponent()
-            let byID = folders[folder] ?? Dictionary((try? scan(folder))?.compactMap { found in found.fileID.map { ($0, found) } } ?? [], uniquingKeysWith: { a, _ in a })
+            let byID =
+                folders[folder]
+                ?? Dictionary((try? scan(folder))?.compactMap { found in found.fileID.map { ($0, found) } } ?? [], uniquingKeysWith: { a, _ in a })
             folders[folder] = byID
             return byID[id]
         }

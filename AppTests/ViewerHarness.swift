@@ -69,7 +69,8 @@ class ViewerTestCase: XCTestCase {
 
     func press(_ code: UInt16, _ characters: String = "", _ modifiers: NSEvent.ModifierFlags = [], isRepeat: Bool = false) {
         let event = NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: viewer.window!.windowNumber,
+            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: viewer.window!.windowNumber,
             context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: isRepeat, keyCode: code)!
         viewer.keyDown(with: event)
     }
@@ -91,9 +92,13 @@ class ViewerTestCase: XCTestCase {
     }
 
     /// The corners of a file as another app would display it.
-    func corners(_ name: String) -> String { (try? ImageDecoder().decode(fixtures.url(name), maxPixel: nil)).map { Fixtures.cornerLetters($0.cgImage) } ?? "unreadable" }
+    func corners(_ name: String) -> String {
+        (try? ImageDecoder().decode(fixtures.url(name), maxPixel: nil)).map { Fixtures.cornerLetters($0.cgImage) } ?? "unreadable"
+    }
 
-    static let (left, right, space, pageUp, pageDown, home, end, delete): (UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16) = (123, 124, 49, 116, 121, 115, 119, 51)
+    static let (left, right, space, pageUp, pageDown, home, end, delete): (UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16) = (
+        123, 124, 49, 116, 121, 115, 119, 51
+    )
 
     /// What a user would read: the file name and position.
     var status: String { "\(viewer.window!.title) | \(model.positionText)" }

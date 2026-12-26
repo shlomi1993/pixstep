@@ -97,22 +97,22 @@ final class TileLayer: CALayer {
         let operation = BlockOperation()
         operation.addExecutionBlock { [weak self, unowned operation] in
             guard !operation.isCancelled else { return }
-            let image = decoder.decode(tile)
+            let bitmap = decoder.decode(tile)
             DispatchQueue.main.async { [weak self] in
-                guard let self, self.version == version, self.loading.removeValue(forKey: tile) != nil, let image else { return }
-                self.add(tile, image, frame: decoder.frame(of: tile))
+                guard let self, self.version == version, self.loading.removeValue(forKey: tile) != nil, let bitmap else { return }
+                self.add(tile, bitmap, frame: decoder.frame(of: tile))
             }
         }
         loading[tile] = operation
         Self.queue.addOperation(operation)
     }
 
-    private func add(_ tile: RegionDecoder.Tile, _ image: CGImage, frame: CGRect) {
+    private func add(_ tile: RegionDecoder.Tile, _ bitmap: Bitmap, frame: CGRect) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let layer = CALayer()
         layer.frame = frame
-        layer.contents = image
+        layer.contents = bitmap.contents
         layer.contentsGravity = .resize
         // Without this, thin lines show between tiles at uneven zoom levels.
         layer.edgeAntialiasingMask = []

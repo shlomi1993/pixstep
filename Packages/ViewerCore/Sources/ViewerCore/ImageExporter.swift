@@ -53,7 +53,8 @@ public enum ImageExporter {
 
     /// Converts a picture to another format. The result is upright and keeps the metadata.
     /// - Parameter quarterTurns: A rotation that exists only on screen, to include in the result.
-    public static func export(_ image: DecodedImage, metadataFrom source: URL?, quarterTurns: Int, as format: ExportFormat, quality: Double, to url: URL) throws {
+    public static func export(_ image: DecodedImage, metadataFrom source: URL?, quarterTurns: Int, as format: ExportFormat, quality: Double, to url: URL) throws
+    {
         let data = NSMutableData()
         guard let prepared = render(image.cgImage, quarterTurns: quarterTurns, keepsAlpha: format.hasAlpha),
             let destination = CGImageDestinationCreateWithData(data, format.typeIdentifier as CFString, 1, nil)
@@ -90,7 +91,9 @@ public enum ImageExporter {
     }
 
     private static func metadata(_ url: URL) -> [CFString: Any]? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), var properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+            var properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        else {
             return nil
         }
         // The pixels are already upright.

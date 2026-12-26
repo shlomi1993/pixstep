@@ -14,7 +14,9 @@ final class InfoPanel {
     private let state = State()
     private var version: ImageItem.Version?
     private lazy var panel: NSPanel = {
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 440), styleMask: [.titled, .closable, .resizable, .utilityWindow], backing: .buffered, defer: true)
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 440), styleMask: [.titled, .closable, .resizable, .utilityWindow], backing: .buffered,
+            defer: true)
         panel.title = "Info"
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = true

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		059ECC351F79FC4BA09BD46F /* PerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17A0FB1C19CAF1578632721 /* PerformanceTests.swift */; };
 		0B4194D4E8B530E073320D44 /* ViewerTestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = A97B30CDC5F7C0745E5410B5 /* ViewerTestSupport */; };
 		0D451A014530DE0FD84B5ABE /* SlideshowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D89ADB222130CA5187910CE /* SlideshowTests.swift */; };
 		121142A39ECF010496208576 /* ViewerActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D32699DCA429A7011D5EB52 /* ViewerActions.swift */; };
@@ -76,6 +77,7 @@
 		CF09599F0BB30FBEAE18E1E8 /* InfoPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoPanel.swift; sourceTree = "<group>"; };
 		D4D72F1BFC0567E4EC3CEF2D /* ViewerWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerWindowController.swift; sourceTree = "<group>"; };
 		F041200D116AC2DB6FCBAFDB /* PixstepUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PixstepUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F17A0FB1C19CAF1578632721 /* PerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceTests.swift; sourceTree = "<group>"; };
 		F33516774C11CC157F13332F /* PictureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureTests.swift; sourceTree = "<group>"; };
 		FFA4ED2646B62D0BBD3FAA62 /* Pixstep.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pixstep.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -210,6 +212,7 @@
 			children = (
 				0518F7E4667064BE0281550C /* ActionTests.swift */,
 				98A1BFD2FA22511A6C5F92FA /* BrowsingTests.swift */,
+				F17A0FB1C19CAF1578632721 /* PerformanceTests.swift */,
 				F33516774C11CC157F13332F /* PictureTests.swift */,
 				5D89ADB222130CA5187910CE /* SlideshowTests.swift */,
 				56C9BAFC683ECDEEDD58463D /* ViewerHarness.swift */,
@@ -368,6 +371,7 @@
 			files = (
 				1300A59E29FD61B8076C117C /* ActionTests.swift in Sources */,
 				5455273B1527E3B2114DCEF4 /* BrowsingTests.swift in Sources */,
+				059ECC351F79FC4BA09BD46F /* PerformanceTests.swift in Sources */,
 				AE1A4BDF0D2AADA95943939A /* PictureTests.swift in Sources */,
 				0D451A014530DE0FD84B5ABE /* SlideshowTests.swift in Sources */,
 				E54F3E57305FDB794976FD08 /* ViewerHarness.swift in Sources */,

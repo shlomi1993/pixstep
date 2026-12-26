@@ -5,12 +5,12 @@ import ViewerCore
 /// Plays an animated picture. Frames are decoded in the background, one ahead. Stops when released.
 @MainActor
 final class AnimationPlayer {
-    private let show: (CGImage) -> Void
+    private let show: (Bitmap) -> Void
     private let queue = DispatchQueue(label: "Pixstep.animation", qos: .userInteractive)
     private var frames: AnimationFrames?
     private var timer: DispatchWorkItem?
 
-    init(url: URL, show: @escaping (CGImage) -> Void) {
+    init(url: URL, show: @escaping (Bitmap) -> Void) {
         self.show = show
         queue.async { [weak self] in
             let frames = AnimationFrames(url: url)

@@ -68,7 +68,9 @@ private struct SettingsView: View {
 
             Form {
                 Section("View") {
-                    Picker("Background", selection: $background) { ForEach(Preferences.Background.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) } }
+                    Picker("Background", selection: $background) {
+                        ForEach(Preferences.Background.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                    }
                     Picker("At 100%, one picture pixel is", selection: $actualSize) {
                         Text("One screen pixel").tag(Preferences.ActualSizeUnit.screenPixel.rawValue)
                         Text("One point (larger on Retina)").tag(Preferences.ActualSizeUnit.point.rawValue)
@@ -91,8 +93,12 @@ private struct SettingsView: View {
 
             Form {
                 Section("Slide show") {
-                    Picker("Speed", selection: $speed) { ForEach(SlideshowSpeed.allCases, id: \.rawValue) { Text("\($0.title) (\(Int($0.seconds)) seconds)").tag($0.rawValue) } }
-                    Picker("Transition", selection: $transition) { ForEach(Preferences.Transition.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) } }
+                    Picker("Speed", selection: $speed) {
+                        ForEach(SlideshowSpeed.allCases, id: \.rawValue) { Text("\($0.title) (\(Int($0.seconds)) seconds)").tag($0.rawValue) }
+                    }
+                    Picker("Transition", selection: $transition) {
+                        ForEach(Preferences.Transition.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                    }
                     Toggle("Shuffle", isOn: $shuffles)
                     Toggle("Loop", isOn: $loops)
                 }

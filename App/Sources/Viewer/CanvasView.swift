@@ -67,15 +67,19 @@ final class CanvasView: NSView {
         if !keepsAnimation { player = nil }
         isDetailRequested = false
         withoutAnimation {
-            baseLayer.contents = image.cgImage
+            baseLayer.contents = image.bitmap.contents
             tiles.clear()
             pictureLayer.isHidden = false
-            if isSamePicture, !viewport.isFit { viewport.setImageSize(sizeOnScreen) } else { viewport = Viewport(imageSize: sizeOnScreen, viewSize: bounds.size) }
+            if isSamePicture, !viewport.isFit {
+                viewport.setImageSize(sizeOnScreen)
+            } else {
+                viewport = Viewport(imageSize: sizeOnScreen, viewSize: bounds.size)
+            }
             layOut()
         }
         if image.isAnimated, player == nil {
             player = AnimationPlayer(url: item.url) { [weak self] frame in
-                self?.withoutAnimation { self?.baseLayer.contents = frame }
+                self?.withoutAnimation { self?.baseLayer.contents = frame.contents }
             }
         }
         viewportDidChange()
@@ -119,7 +123,10 @@ final class CanvasView: NSView {
 
     // MARK: Zoom
 
-    enum Zoom { case zoomIn, zoomOut, fit, actualSize, toggle, slider(CGFloat) }
+    enum Zoom {
+        case zoomIn, zoomOut, fit, actualSize, toggle
+        case slider(CGFloat)
+    }
 
     func zoom(_ zoom: Zoom, at point: NSPoint? = nil) {
         guard image != nil else { return }
@@ -203,7 +210,10 @@ final class CanvasView: NSView {
         let y = (frame.minY * backingScale).rounded() / backingScale
         pictureLayer.position = CGPoint(x: x + frame.width / 2, y: y + frame.height / 2)
         let quarter = ((turns % 4) + 4) % 4
-        let rotation = [CGAffineTransform.identity, CGAffineTransform(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: 0), CGAffineTransform(a: -1, b: 0, c: 0, d: -1, tx: 0, ty: 0), CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: 0, ty: 0)][quarter]
+        let rotation = [
+            CGAffineTransform.identity, CGAffineTransform(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: 0), CGAffineTransform(a: -1, b: 0, c: 0, d: -1, tx: 0, ty: 0),
+            CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: 0, ty: 0),
+        ][quarter]
         pictureLayer.setAffineTransform(rotation.scaledBy(x: viewport.zoom, y: viewport.zoom))
     }
 
@@ -223,7 +233,7 @@ final class CanvasView: NSView {
                 DispatchQueue.main.async { [weak self] in
                     guard let self, let full, self.item?.version == item.version, self.isDetailRequested else { return }
                     self.image = full
-                    self.withoutAnimation { self.baseLayer.contents = full.cgImage }
+                    self.withoutAnimation { self.baseLayer.contents = full.bitmap.contents }
                 }
             }
         } else if let root = layer {
