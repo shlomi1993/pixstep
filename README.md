@@ -10,6 +10,13 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/shlomi1993/simple-image-viewer/releases/latest/download/Pixstep.dmg">
+    <img src="https://img.shields.io/badge/Download_for_macOS-Pixstep.dmg-0A84FF?style=for-the-badge" alt="Download Pixstep.dmg for macOS" height="48">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/shlomi1993/simple-image-viewer/releases/latest"><img src="https://img.shields.io/github/v/release/shlomi1993/simple-image-viewer?style=flat-square&label=latest&color=0A84FF" alt="Latest release"></a>
   <a href="https://github.com/shlomi1993/simple-image-viewer/actions/workflows/ci.yml"><img src="https://github.com/shlomi1993/simple-image-viewer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="#requirements"><img src="https://img.shields.io/badge/macOS-14%2B-0A84FF?style=flat-square" alt="macOS 14 or later"></a>
   <a href="#build-and-run"><img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?style=flat-square" alt="Swift 5.9 or later"></a>
@@ -52,6 +59,20 @@ it, so <kbd>←</kbd> and <kbd>→</kbd> take you to its neighbors. No import, n
 **Formats:** JPEG, PNG, GIF (animated), BMP, TIFF, HEIC, WebP, AVIF, JPEG XL, JPEG 2000, ICO, ICNS,
 PSD, TGA, OpenEXR, SVG and camera RAW files that macOS supports.
 
+## Download
+
+Get **[Pixstep.dmg](https://github.com/shlomi1993/simple-image-viewer/releases/latest/download/Pixstep.dmg)**,
+open it and drag Pixstep into Applications. Older versions are on the
+[Releases](https://github.com/shlomi1993/simple-image-viewer/releases) page.
+
+Pixstep is not notarized by Apple, so macOS blocks it the first time:
+
+1. Open Pixstep once and close the warning.
+2. Go to **System Settings > Privacy & Security**, click **Open Anyway** next to the Pixstep message,
+   and confirm.
+
+Then [make it the default viewer](#make-it-the-default-viewer), so a double-click in Finder opens it.
+
 ## Requirements
 
 - macOS 14 Sonoma or later, on Apple silicon or Intel.
@@ -68,11 +89,8 @@ open dist
 ```
 
 This makes `dist/Pixstep-1.0.0.zip`. Unpack it and move Pixstep to Applications. Add `--dmg` to also
-get a disk image. To work on the code, open `Pixstep.xcodeproj` in Xcode and press ⌘R.
-
-An app you built yourself opens normally. If you copy it to another Mac, macOS blocks it the first
-time, because it is not notarized. Try to open it once, then go to
-**System Settings > Privacy & Security** and click **Open Anyway**.
+get a disk image. An app you built yourself opens without a warning. To work on the code, open
+`Pixstep.xcodeproj` in Xcode and press ⌘R.
 
 ## Make it the default viewer
 
@@ -150,10 +168,11 @@ Measured on a 16-inch MacBook Pro (M2 Pro, 16 GB) with 12-megapixel JPEGs:
 | Open a picture from Finder's request to the screen | 99 ms | 107 ms |
 | The same, with a folder of 5,000 pictures fully listed | 134 ms | 155 ms |
 | Work per picture while holding → at 30 per second | 5 ms | 15 ms |
+| Memory after stepping through 480 pictures | 540 MB | |
 | Memory for a 20,000 × 20,000 picture at actual size | 350 MB | |
 
 While holding →, 233 of 240 pictures appeared before the next key press. Decoding all of the
-20,000 × 20,000 picture would take 4.6 GB. These numbers come from
+20,000 × 20,000 picture would take 4.6 GB. The times come from
 the tests in [AppTests/PerformanceTests.swift](AppTests/PerformanceTests.swift), which run on an app
 that is already open.
 

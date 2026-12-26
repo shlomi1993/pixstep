@@ -301,11 +301,11 @@ final class ImageLoaderTests: XCTestCase {
     private final class Gate: @unchecked Sendable {
         let semaphore = DispatchSemaphore(value: 0)
         let decoded = Locked<[String]>([])
-        let started = Locked<Int>(0)
+        let started = Locked<[String]>([])
         let image = DecodedImage(cgImage: Fixtures.corners(width: 8, height: 8), pixelSize: CGSize(width: 8, height: 8))
 
         func decode(_ item: ImageItem) throws -> DecodedImage {
-            started.withLock { $0 += 1 }
+            started.withLock { $0.append(item.name) }
             semaphore.wait()
             decoded.withLock { $0.append(item.name) }
             if item.name.hasPrefix("bad") { throw DecodeError.unreadable }
@@ -316,7 +316,7 @@ final class ImageLoaderTests: XCTestCase {
 
         func waitForStart(_ count: Int) {
             let limit = Date(timeIntervalSinceNow: 5)
-            while started.withLock({ $0 }) < count, Date() < limit { usleep(500) }
+            while started.withLock({ $0.count }) < count, Date() < limit { usleep(500) }
         }
     }
 
@@ -381,9 +381,8 @@ final class ImageLoaderTests: XCTestCase {
         gate.open()
         wait(for: [done], timeout: 5)
         loader.waitUntilIdle()
-        let order = gate.decoded.withLock { $0 }
-        XCTAssertEqual(Set(order.prefix(2)), ["a", "c"])
-        XCTAssertEqual(order.filter { $0 == "c" }.count, 1, "decoded once")
+        // The order they finish in is up to the scheduler.
+        XCTAssertEqual(gate.started.withLock { $0 }, ["a", "c", "b"], "c overtook b and was decoded once")
     }
 
     func testHoldingAKeyDownSkipsPicturesThatHaveNotStarted() {

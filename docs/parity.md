@@ -8,6 +8,11 @@ and compared by eye with the [screenshot on Wikipedia][wp-shot], the best public
 original. That program was not at hand to run, so behavior is compared with the sources listed in
 [research.md](research.md). What no source confirms is listed under [Not confirmed](#not-confirmed).
 
+Pixstep's own behavior was checked on the release build by a script that opened files the way Finder
+does, pressed keys and buttons, and looked at the window and the files (macOS 27, Apple silicon), and
+by the [UI tests](../AppUITests/ViewerUITests.swift) (macOS 15, Intel). Both start without saved
+settings, in a folder the app has never seen.
+
 ## Side by side
 
 | Pixstep, light mode | Pixstep, dark mode |
