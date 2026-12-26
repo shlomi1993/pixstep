@@ -324,12 +324,16 @@ final class ActionUITests: UITestCase {
         ] {
             XCTAssertFalse(button(id).label.isEmpty, id)
         }
+        var problems: [String] = []
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion]) { issue in
-            print("audit: \(issue.compactDescription) \(issue.element?.description ?? "")")
             // Parts of the window that AppKit draws itself.
             guard let element = issue.element, element.elementType != .window else { return true }
-            // The audit takes "1.jpg" for a label someone forgot to write. Here the file name is what people need to hear.
-            return issue.auditType == .sufficientElementDescription && element.identifier == "canvas" && element.label == "1.jpg"
+            // The audit takes "1.jpg" for a label someone forgot to write. For the picture, and for its icon in the title bar,
+            // the file name is what people need to hear.
+            let isNamedAfterTheFile = element.elementType == .image && [element.label, element.title].contains("1.jpg")
+            if issue.auditType != .sufficientElementDescription || !isNamedAfterTheFile { problems.append("\(issue.compactDescription): \(element)") }
+            return true
         }
+        XCTAssertEqual(problems, [])
     }
 }
