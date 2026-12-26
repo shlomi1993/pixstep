@@ -9,9 +9,10 @@ on:
 permissions:
   contents: read
 
-# The tests that open windows run on Apple silicon. They cannot run on macos-26-intel: the service that draws file icons
-# never starts there, so any app that shows a document's icon in its title bar hangs.
-# The other jobs run on Intel, so both halves of the universal app are built and tested.
+# Intel runners, because GitHub often has no free Apple silicon ones: jobs waited 15 minutes and were then dropped.
+# Development happens on Apple silicon, so between the two both halves of the universal app are tested.
+# The tests that open windows need macos-15-intel. On macos-26-intel the service that draws file icons never starts,
+# so any app that shows a document's icon in its title bar hangs.
 
 # A newer push cancels the older run of the same branch. Every commit on main runs to the end.
 concurrency:
@@ -36,7 +37,7 @@ jobs:
 
   app:
     name: App and speed tests
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -53,7 +54,7 @@ jobs:
 
   ui:
     name: UI tests
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
