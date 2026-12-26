@@ -326,8 +326,8 @@ final class ActionUITests: UITestCase {
         }
         var problems: [String] = []
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion]) { issue in
-            // Parts of the window that AppKit draws itself.
-            guard let element = issue.element, element.elementType != .window else { return true }
+            // Parts that AppKit draws itself.
+            guard let element = issue.element, ![.window, .touchBar].contains(element.elementType) else { return true }
             // The audit takes "1.jpg" for a label someone forgot to write. For the picture, and for its icon in the title bar,
             // the file name is what people need to hear.
             let isNamedAfterTheFile = element.elementType == .image && [element.label, element.title].contains("1.jpg")
