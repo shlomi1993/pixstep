@@ -282,6 +282,13 @@ final class FileActionTests: ViewerTestCase {
 
     // MARK: Menus, settings, info
 
+    func testTheInfoPanelOpensBesideTheWindowAndOnTheScreen() {
+        let (size, screen) = (NSSize(width: 300, height: 460), NSRect(x: 0, y: 80, width: 1700, height: 1000))
+        XCTAssertEqual(InfoPanel.place(for: size, beside: NSRect(x: 100, y: 300, width: 900, height: 700), on: screen), NSPoint(x: 1012, y: 540))
+        XCTAssertEqual(InfoPanel.place(for: size, beside: screen, on: screen), NSPoint(x: 1388, y: 620), "over a window that fills the screen")
+        XCTAssertEqual(InfoPanel.place(for: size, beside: NSRect(x: 100, y: 90, width: 400, height: 300), on: screen).y, 80, "not below the screen")
+    }
+
     func testMenusFollowTheState() throws {
         open(fixtures.url("a.jpg"))
         func isEnabled(_ action: Selector) -> Bool { viewer.validateMenuItem(NSMenuItem(title: "", action: action, keyEquivalent: "")) }

@@ -165,7 +165,7 @@ final class BrowsingUITests: UITestCase {
         attachScreenshot("access banner")
         allow.click()
         // The panel belongs to a system service, which takes a while to start on a fresh machine.
-        let choose = app.buttons["Allow"].firstMatch
+        let choose = window.sheets["open-panel"].buttons["OKButton"]
         XCTAssertTrue(choose.waitForExistence(timeout: 60))
         attachScreenshot("access panel")
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fixtures.folder.path)

@@ -32,6 +32,11 @@ final class RootView: NSView {
         controlBar.sizingOptions = []
         message.sizingOptions = []
         banner.sizingOptions = []
+        // VoiceOver reads these when it enters a bar.
+        commandBar.setAccessibilityLabel("Commands")
+        controlBar.setAccessibilityLabel("Picture controls")
+        banner.setAccessibilityLabel("Notice")
+        message.setAccessibilityLabel("Message")
         observer = model.objectWillChange.receive(on: RunLoop.main).sink { [weak self] in self?.updateMessages() }
         updateMessages()
     }

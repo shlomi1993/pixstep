@@ -22,11 +22,18 @@ final class InfoPanel {
         panel.hidesOnDeactivate = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.contentView = NSHostingView(rootView: InfoView(state: state))
+        hasPlace = panel.setFrameUsingName("InfoPanel")
         panel.setFrameAutosaveName("InfoPanel")
         return panel
     }()
+    private var hasPlace = false
 
     var isVisible: Bool { panel.isVisible }
+
+    /// To the right of the window with the tops aligned, but never off the screen. After that it stays where the user puts it.
+    static func place(for size: NSSize, beside window: NSRect, on screen: NSRect) -> NSPoint {
+        NSPoint(x: min(window.maxX + 12, screen.maxX - size.width - 12), y: max(window.maxY - size.height, screen.minY))
+    }
 
     func toggle(_ item: ImageItem?) {
         if isVisible { panel.close() } else { show(item) }
@@ -34,7 +41,13 @@ final class InfoPanel {
 
     func show(_ item: ImageItem?, onlyIfVisible: Bool = false) {
         guard !onlyIfVisible || isVisible else { return }
-        if !isVisible { panel.orderFront(nil) }
+        if !isVisible {
+            if !hasPlace, let window = NSApp.mainWindow ?? NSApp.keyWindow, let screen = window.screen {
+                panel.setFrameOrigin(Self.place(for: panel.frame.size, beside: window.frame, on: screen.visibleFrame))
+            }
+            hasPlace = true
+            panel.orderFront(nil)
+        }
         guard item?.version != version || state.metadata == nil else { return }
         version = item?.version
         guard let item else {
