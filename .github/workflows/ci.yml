@@ -19,6 +19,12 @@ concurrency:
   group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
+# The time limits are for a real Mac. These are shared virtual machines without a graphics card.
+env:
+  SPEED_SLACK: 8
+  # xcodebuild passes this one on to the tests, without the prefix.
+  TEST_RUNNER_SPEED_SLACK: 8
+
 jobs:
   core:
     name: Style, core tests, coverage
@@ -42,9 +48,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: scripts/test.sh
-        env:
-          # The speed budgets are for a real Mac. This is a shared virtual machine without a graphics card.
-          TEST_RUNNER_SPEED_SLACK: 8
       - uses: actions/upload-artifact@v4
         if: ${{ !success() }}
         with:
