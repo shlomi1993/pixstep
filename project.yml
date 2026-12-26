@@ -1,0 +1,147 @@
+name: Pixstep
+options:
+  bundleIdPrefix: io.github.shlomi1993
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: YES
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ONLY_ACTIVE_ARCH: NO
+  configs:
+    Debug:
+      ONLY_ACTIVE_ARCH: YES
+    Release:
+      # Otherwise Xcode adds get-task-allow, which lets other programs attach to the app.
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+packages:
+  ViewerCore:
+    path: Packages/ViewerCore
+targets:
+  Pixstep:
+    type: application
+    platform: macOS
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: ViewerCore
+        product: ViewerCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Pixstep
+        CFBundleName: Pixstep
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.photography
+        NSHumanReadableCopyright: "Copyright © 2026 Shlomi Ben Shushan. MIT License."
+        NSPrincipalClass: NSApplication
+        # Shown by macOS when it asks for access to a protected folder.
+        NSDesktopFolderUsageDescription: Pixstep needs to see the other pictures on your desktop to step through them.
+        NSDocumentsFolderUsageDescription: Pixstep needs to see the other pictures in this folder to step through them.
+        NSDownloadsFolderUsageDescription: Pixstep needs to see the other pictures in this folder to step through them.
+        NSRemovableVolumesUsageDescription: Pixstep needs to see the other pictures on this drive to step through them.
+        NSNetworkVolumesUsageDescription: Pixstep needs to see the other pictures on this drive to step through them.
+        CFBundleDocumentTypes:
+          # Alternate: installing Pixstep must not take pictures away from the user's current viewer.
+          - CFBundleTypeName: Image
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.jpeg
+              - public.png
+              - com.compuserve.gif
+              - com.microsoft.bmp
+              - public.tiff
+              - public.heic
+              - public.heif
+              - org.webmproject.webp
+              - public.avif
+              - public.jpeg-xl
+              - public.jpeg-2000
+              - com.microsoft.ico
+              - com.apple.icns
+              - com.adobe.photoshop-image
+              - com.truevision.tga-image
+              - com.ilm.openexr-image
+              - public.svg-image
+              - public.camera-raw-image
+              - public.image
+          - CFBundleTypeName: Folder
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.folder]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shlomi1993.Pixstep
+        PRODUCT_NAME: Pixstep
+        COMBINE_HIDPI_IMAGES: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+  PixstepTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - AppTests
+    dependencies:
+      - target: Pixstep
+      - package: ViewerCore
+        product: ViewerTestSupport
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shlomi1993.PixstepTests
+        GENERATE_INFOPLIST_FILE: YES
+        ENABLE_HARDENED_RUNTIME: NO
+  PixstepUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - AppUITests
+    dependencies:
+      - target: Pixstep
+      - package: ViewerCore
+        product: ViewerCore
+      - package: ViewerCore
+        product: ViewerTestSupport
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shlomi1993.PixstepUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Pixstep
+        # The Xcode-provided runner cannot load an ad hoc signed bundle under library validation.
+        ENABLE_HARDENED_RUNTIME: NO
+schemes:
+  Pixstep:
+    build:
+      targets:
+        Pixstep: all
+      postActions:
+        # Xcode sandboxes the UI test runner, so it could not create the folders of pictures that the tests browse.
+        - name: Let the UI tests create files
+          settingsTarget: PixstepUITests
+          script: |
+            runner="$BUILT_PRODUCTS_DIR/PixstepUITests-Runner.app"
+            if [ -d "$runner" ]; then codesign --force --sign - --entitlements "$SRCROOT/AppUITests/Runner.entitlements" "$runner"; fi
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: ViewerCore/ViewerCoreTests
+        - name: PixstepTests
+        - name: PixstepUITests
+    profile:
+      config: Release
+    archive:
+      config: Release
