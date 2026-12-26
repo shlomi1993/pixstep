@@ -21,6 +21,7 @@
   <a href="#requirements"><img src="https://img.shields.io/badge/macOS-14%2B-0A84FF?style=flat-square" alt="macOS 14 or later"></a>
   <a href="#build-and-run"><img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?style=flat-square" alt="Swift 5.9 or later"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555?style=flat-square" alt="MIT license"></a>
+  <a href="docs/prompt.md"><img src="https://img.shields.io/badge/built_with-Claude_Code-D97757?style=flat-square" alt="Built with Claude Code"></a>
 </p>
 
 <table>
@@ -206,7 +207,7 @@ asks for your password before it lets UI tests control the Mac.
 | `Packages/ViewerCore` | Folder reading, sorting, decoding, caching, zoom math and rotation. No user interface |
 | `App` | The app: AppKit windows and picture view, SwiftUI bars and settings |
 | `AppTests`, `AppUITests` | Tests with real windows, and tests that click and type |
-| `docs` | [Research](docs/research.md), [design](docs/design.md) and the [parity report](docs/parity.md) |
+| `docs` | [Research](docs/research.md), [design](docs/design.md), the [parity report](docs/parity.md) and the [original prompt](docs/prompt.md) |
 
 ### Signing and notarizing
 
