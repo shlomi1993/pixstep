@@ -80,6 +80,15 @@ final class FolderScannerTests: XCTestCase {
         XCTAssertTrue(list.select(path: fixtures.url("caf\u{e9}.jpg").path), "the composed spelling finds the same file")
     }
 
+    func testRefreshingASelectionFollowsRenamesAndDropsDeletedFiles() throws {
+        let urls = ["a.jpg", "b.jpg", "c.jpg"].map { fixtures.data($0, Data([1])) }
+        let items = try urls.map(FolderScanner.item)
+        try FileManager.default.moveItem(at: urls[0], to: fixtures.url("renamed.jpg"))
+        try FileManager.default.removeItem(at: urls[1])
+        fixtures.data("new.jpg", Data([1]))
+        XCTAssertEqual(FolderScanner.refresh(items).map(\.name), ["renamed.jpg", "c.jpg"])
+    }
+
     func testIsFolder() {
         XCTAssertTrue(FolderScanner.isFolder(fixtures.folder))
         XCTAssertFalse(FolderScanner.isFolder(fixtures.data("a.jpg", Data([1]))))

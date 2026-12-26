@@ -1,0 +1,89 @@
+import AppKit
+import ViewerCore
+import ViewerTestSupport
+import XCTest
+
+@testable import Pixstep
+
+/// Runs a real viewer window inside the test process.
+@MainActor
+class ViewerTestCase: XCTestCase {
+    var fixtures: Fixtures!
+    private(set) var viewer: ViewerWindowController!
+    private let suite = "PixstepTests-\(ProcessInfo.processInfo.processIdentifier)"
+
+    var app: AppDelegate { NSApp.delegate as! AppDelegate }
+    var model: ViewerModel { viewer.model }
+    var canvas: CanvasView { viewer.canvas }
+
+    override func setUp() async throws {
+        fixtures = try Fixtures()
+        // Settings of our own, so that the developer's are never read or changed.
+        let settings = UserDefaults(suiteName: suite)!
+        settings.removePersistentDomain(forName: suite)
+        settings.set(false, forKey: Preferences.Key.quitsWithLastWindow)
+        settings.set(false, forKey: Preferences.Key.animates)
+        Preferences.defaults = settings
+        app.viewers.forEach { $0.close() }
+    }
+
+    override func tearDown() async throws {
+        app.viewers.forEach { $0.close() }
+        ViewerModel.finishWriting()
+        Preferences.defaults.removePersistentDomain(forName: suite)
+        // Still in force until the process ends: the app must not quit when a test closes its last window.
+        Preferences.defaults.set(false, forKey: Preferences.Key.quitsWithLastWindow)
+        fixtures.remove()
+    }
+
+    func set(_ value: Any, _ key: String) { Preferences.defaults.set(value, forKey: key) }
+
+    /// Opens files the way Finder does, through the app delegate.
+    func open(_ urls: URL..., size: NSSize = NSSize(width: 900, height: 700), file: StaticString = #filePath, line: UInt = #line) {
+        app.application(NSApp, open: urls)
+        viewer = app.viewers.last
+        // Off to the side and behind other windows, so a run does not get in the way or receive stray input.
+        viewer.window?.setFrame(NSRect(origin: NSPoint(x: 60, y: 60), size: size), display: true)
+        settle(file: file, line: line)
+    }
+
+    /// Waits until the folder is read and the picture is on screen.
+    func settle(file: StaticString = #filePath, line: UInt = #line) {
+        waitUntil("the viewer settles", file: file, line: line) {
+            if self.model.isIndexing { return false }
+            if case .loading = self.model.phase { return false }
+            return true
+        }
+    }
+
+    func waitUntil(_ what: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) {
+        let limit = Date(timeIntervalSinceNow: timeout)
+        while !condition() {
+            guard Date() < limit else { return XCTFail("timed out waiting until \(what)", file: file, line: line) }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.002))
+        }
+    }
+
+    func press(_ code: UInt16, _ characters: String = "", _ modifiers: NSEvent.ModifierFlags = [], isRepeat: Bool = false) {
+        let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: viewer.window!.windowNumber,
+            context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: isRepeat, keyCode: code)!
+        viewer.keyDown(with: event)
+    }
+
+    static let (left, right, space, pageUp, pageDown, home, end, delete): (UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16) = (123, 124, 49, 116, 121, 115, 119, 51)
+
+    /// What a user would read: the file name and position.
+    var status: String { "\(viewer.window!.title) | \(model.positionText)" }
+
+    /// The canvas as drawn, at one pixel per point.
+    func snapshot() -> CGImage {
+        CATransaction.flush()
+        let size = canvas.bounds.size
+        let context = CGContext(
+            data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        canvas.layer!.render(in: context)
+        return context.makeImage()!
+    }
+}

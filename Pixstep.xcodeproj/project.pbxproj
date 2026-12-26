@@ -1,0 +1,699 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0B4194D4E8B530E073320D44 /* ViewerTestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = A97B30CDC5F7C0745E5410B5 /* ViewerTestSupport */; };
+		121142A39ECF010496208576 /* ViewerActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D32699DCA429A7011D5EB52 /* ViewerActions.swift */; };
+		1473EF38F7165203AD34B258 /* SlideshowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0CA966CCAF4C74CFDA34997 /* SlideshowController.swift */; };
+		1F14D80EEF2A272287E7367C /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39A5C12AA0EA2168B5F10DC3 /* SettingsWindow.swift */; };
+		26E490593854EF856EDC1379 /* CanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FC4F82BD5F3A04BDA268D5C /* CanvasView.swift */; };
+		2FA59293FCDA668B1B945CDC /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4DA1266B9DD169F68D5F84 /* AppDelegate.swift */; };
+		3D41FFE06CE6EDEC8848B94D /* ViewerTestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 8C60C9F6BF2F6E10D22DE3D1 /* ViewerTestSupport */; };
+		3E24F749EA656037FF223956 /* ViewerWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D72F1BFC0567E4EC3CEF2D /* ViewerWindowController.swift */; };
+		40FEBE4382F1DA8AEB341EA2 /* Pictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135549A7BB990EA3FE872D2B /* Pictures.swift */; };
+		47C62954B430B1C5E0F70E4C /* InfoPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF09599F0BB30FBEAE18E1E8 /* InfoPanel.swift */; };
+		5455273B1527E3B2114DCEF4 /* BrowsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A1BFD2FA22511A6C5F92FA /* BrowsingTests.swift */; };
+		697BF80FA1DE14B80D599297 /* ViewerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1765EA46E723E22921B2F62 /* ViewerModel.swift */; };
+		6D8595E38F903D32902DE41D /* Placeholder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3042FB0B5579B902F911AB39 /* Placeholder.swift */; };
+		76A5F04FC42DD39EFA25ECA9 /* AnimationPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCC51C789EABA5FC3089C79D /* AnimationPlayer.swift */; };
+		8A9E37237CFF7F703B03B20B /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73B98976DB64C28F6817C00 /* main.swift */; };
+		9830B098CF32154DF8335AD5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F3267EF6005AD4933B504EB /* RootView.swift */; };
+		A1CC62D74050D74622293A3B /* ViewerCore in Frameworks */ = {isa = PBXBuildFile; productRef = CB2BF0C08A6B0A75328BE587 /* ViewerCore */; };
+		A561EBDE79FD77530C6BEFDB /* MainMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396A77F4081599200FC8535F /* MainMenu.swift */; };
+		AE1A4BDF0D2AADA95943939A /* PictureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F33516774C11CC157F13332F /* PictureTests.swift */; };
+		CF5CFA1C3A638A7E28E24A4A /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1006F3A7FF7A975997FDE2E1 /* Preferences.swift */; };
+		D237A3DBA6C5AB915FC546AC /* TileLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CEB9EC6ACDA38642C9FD8B1 /* TileLayer.swift */; };
+		D5124B502A52FCBFBCD0426B /* Bars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19FA1990A4E40D87C717C22A /* Bars.swift */; };
+		E54F3E57305FDB794976FD08 /* ViewerHarness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C9BAFC683ECDEEDD58463D /* ViewerHarness.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		342BDD1FF6A18D72887C5B00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5569C60E94BB5F7238B90661 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CA7CCEAC3C57B1E796C7B035;
+			remoteInfo = Pixstep;
+		};
+		FBA914EC89F097AF5E8D30D6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5569C60E94BB5F7238B90661 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CA7CCEAC3C57B1E796C7B035;
+			remoteInfo = Pixstep;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0D32699DCA429A7011D5EB52 /* ViewerActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerActions.swift; sourceTree = "<group>"; };
+		1006F3A7FF7A975997FDE2E1 /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		135549A7BB990EA3FE872D2B /* Pictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pictures.swift; sourceTree = "<group>"; };
+		19FA1990A4E40D87C717C22A /* Bars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bars.swift; sourceTree = "<group>"; };
+		2FC4F82BD5F3A04BDA268D5C /* CanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasView.swift; sourceTree = "<group>"; };
+		3042FB0B5579B902F911AB39 /* Placeholder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Placeholder.swift; sourceTree = "<group>"; };
+		396A77F4081599200FC8535F /* MainMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenu.swift; sourceTree = "<group>"; };
+		39A5C12AA0EA2168B5F10DC3 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
+		56C9BAFC683ECDEEDD58463D /* ViewerHarness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerHarness.swift; sourceTree = "<group>"; };
+		57B552F7B763CA810DA18BC1 /* ViewerCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ViewerCore; path = Packages/ViewerCore; sourceTree = SOURCE_ROOT; };
+		6CEB9EC6ACDA38642C9FD8B1 /* TileLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileLayer.swift; sourceTree = "<group>"; };
+		7A4DA1266B9DD169F68D5F84 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		8726935D45FB9CAC19D67BE6 /* PixstepTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PixstepTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8F3267EF6005AD4933B504EB /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		98A1BFD2FA22511A6C5F92FA /* BrowsingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowsingTests.swift; sourceTree = "<group>"; };
+		A1765EA46E723E22921B2F62 /* ViewerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerModel.swift; sourceTree = "<group>"; };
+		BCC51C789EABA5FC3089C79D /* AnimationPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationPlayer.swift; sourceTree = "<group>"; };
+		C0CA966CCAF4C74CFDA34997 /* SlideshowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlideshowController.swift; sourceTree = "<group>"; };
+		C73B98976DB64C28F6817C00 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		CF09599F0BB30FBEAE18E1E8 /* InfoPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoPanel.swift; sourceTree = "<group>"; };
+		D4D72F1BFC0567E4EC3CEF2D /* ViewerWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerWindowController.swift; sourceTree = "<group>"; };
+		F041200D116AC2DB6FCBAFDB /* PixstepUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PixstepUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F33516774C11CC157F13332F /* PictureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PictureTests.swift; sourceTree = "<group>"; };
+		FFA4ED2646B62D0BBD3FAA62 /* Pixstep.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pixstep.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8BBC85A0EB0CE241097C2931 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1CC62D74050D74622293A3B /* ViewerCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9850A200CFC2E98344870F6D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0B4194D4E8B530E073320D44 /* ViewerTestSupport in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FD0FD2938D392C2D9CF4DA27 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3D41FFE06CE6EDEC8848B94D /* ViewerTestSupport in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1977FAC8E7DC372E99D25BF9 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				57B552F7B763CA810DA18BC1 /* ViewerCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		1BD3D72F3F22C50512170902 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				7A4DA1266B9DD169F68D5F84 /* AppDelegate.swift */,
+				C73B98976DB64C28F6817C00 /* main.swift */,
+				396A77F4081599200FC8535F /* MainMenu.swift */,
+				1006F3A7FF7A975997FDE2E1 /* Preferences.swift */,
+				54A6D6466CDDBD9FD229867F /* Actions */,
+				638F719BBF3955FEF3A8C9D3 /* Slideshow */,
+				C55CAC1D70539F99EA0CFD9B /* Viewer */,
+				80BE9F91C085A5F9562FB6E2 /* Views */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		4F46EC37BAD19312CFE09C97 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		54A6D6466CDDBD9FD229867F /* Actions */ = {
+			isa = PBXGroup;
+			children = (
+				CF09599F0BB30FBEAE18E1E8 /* InfoPanel.swift */,
+				0D32699DCA429A7011D5EB52 /* ViewerActions.swift */,
+			);
+			path = Actions;
+			sourceTree = "<group>";
+		};
+		638F719BBF3955FEF3A8C9D3 /* Slideshow */ = {
+			isa = PBXGroup;
+			children = (
+				C0CA966CCAF4C74CFDA34997 /* SlideshowController.swift */,
+			);
+			path = Slideshow;
+			sourceTree = "<group>";
+		};
+		692923E345077E90B88554B8 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FFA4ED2646B62D0BBD3FAA62 /* Pixstep.app */,
+				8726935D45FB9CAC19D67BE6 /* PixstepTests.xctest */,
+				F041200D116AC2DB6FCBAFDB /* PixstepUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		72E6AEAC2DAE83EB8757A43D /* App */ = {
+			isa = PBXGroup;
+			children = (
+				4F46EC37BAD19312CFE09C97 /* Resources */,
+				1BD3D72F3F22C50512170902 /* Sources */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		80BE9F91C085A5F9562FB6E2 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				19FA1990A4E40D87C717C22A /* Bars.swift */,
+				39A5C12AA0EA2168B5F10DC3 /* SettingsWindow.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		8EF6906D3FBF9F47D11A48E6 /* AppUITests */ = {
+			isa = PBXGroup;
+			children = (
+				3042FB0B5579B902F911AB39 /* Placeholder.swift */,
+			);
+			path = AppUITests;
+			sourceTree = "<group>";
+		};
+		C55CAC1D70539F99EA0CFD9B /* Viewer */ = {
+			isa = PBXGroup;
+			children = (
+				BCC51C789EABA5FC3089C79D /* AnimationPlayer.swift */,
+				2FC4F82BD5F3A04BDA268D5C /* CanvasView.swift */,
+				135549A7BB990EA3FE872D2B /* Pictures.swift */,
+				8F3267EF6005AD4933B504EB /* RootView.swift */,
+				6CEB9EC6ACDA38642C9FD8B1 /* TileLayer.swift */,
+				A1765EA46E723E22921B2F62 /* ViewerModel.swift */,
+				D4D72F1BFC0567E4EC3CEF2D /* ViewerWindowController.swift */,
+			);
+			path = Viewer;
+			sourceTree = "<group>";
+		};
+		DA6767900FD61D22AA34CD4A /* AppTests */ = {
+			isa = PBXGroup;
+			children = (
+				98A1BFD2FA22511A6C5F92FA /* BrowsingTests.swift */,
+				F33516774C11CC157F13332F /* PictureTests.swift */,
+				56C9BAFC683ECDEEDD58463D /* ViewerHarness.swift */,
+			);
+			path = AppTests;
+			sourceTree = "<group>";
+		};
+		EFF84F8018898C8BC486514E = {
+			isa = PBXGroup;
+			children = (
+				72E6AEAC2DAE83EB8757A43D /* App */,
+				DA6767900FD61D22AA34CD4A /* AppTests */,
+				8EF6906D3FBF9F47D11A48E6 /* AppUITests */,
+				1977FAC8E7DC372E99D25BF9 /* Packages */,
+				692923E345077E90B88554B8 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		65E8648FE638CF66417244CD /* PixstepTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7F707605BE7E8885F9722749 /* Build configuration list for PBXNativeTarget "PixstepTests" */;
+			buildPhases = (
+				48BA0C4EB440E6C7D750E19D /* Sources */,
+				9850A200CFC2E98344870F6D /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A243296B97AF2CF3BA36EEA1 /* PBXTargetDependency */,
+			);
+			name = PixstepTests;
+			packageProductDependencies = (
+				A97B30CDC5F7C0745E5410B5 /* ViewerTestSupport */,
+			);
+			productName = PixstepTests;
+			productReference = 8726935D45FB9CAC19D67BE6 /* PixstepTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		CA7CCEAC3C57B1E796C7B035 /* Pixstep */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EC7FFBEF7497B9EF8DA8C5A1 /* Build configuration list for PBXNativeTarget "Pixstep" */;
+			buildPhases = (
+				03CFE63A508507D8B7AEDA23 /* Sources */,
+				8BBC85A0EB0CE241097C2931 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Pixstep;
+			packageProductDependencies = (
+				CB2BF0C08A6B0A75328BE587 /* ViewerCore */,
+			);
+			productName = Pixstep;
+			productReference = FFA4ED2646B62D0BBD3FAA62 /* Pixstep.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F51B39E92DCE7A2F696958FA /* PixstepUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA00E919C16E1A9DA43F5AF8 /* Build configuration list for PBXNativeTarget "PixstepUITests" */;
+			buildPhases = (
+				A66A5B0E8BB05A5E7904524D /* Sources */,
+				FD0FD2938D392C2D9CF4DA27 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A4A84CC1457D732C1BF68B69 /* PBXTargetDependency */,
+			);
+			name = PixstepUITests;
+			packageProductDependencies = (
+				8C60C9F6BF2F6E10D22DE3D1 /* ViewerTestSupport */,
+			);
+			productName = PixstepUITests;
+			productReference = F041200D116AC2DB6FCBAFDB /* PixstepUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5569C60E94BB5F7238B90661 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					65E8648FE638CF66417244CD = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					CA7CCEAC3C57B1E796C7B035 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					F51B39E92DCE7A2F696958FA = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+						TestTargetID = CA7CCEAC3C57B1E796C7B035;
+					};
+				};
+			};
+			buildConfigurationList = A9ADA4905B18C2C46F60DC1E /* Build configuration list for PBXProject "Pixstep" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = EFF84F8018898C8BC486514E;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F56EC84D854C86005800BA3F /* XCLocalSwiftPackageReference "Packages/ViewerCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 692923E345077E90B88554B8 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CA7CCEAC3C57B1E796C7B035 /* Pixstep */,
+				65E8648FE638CF66417244CD /* PixstepTests */,
+				F51B39E92DCE7A2F696958FA /* PixstepUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		03CFE63A508507D8B7AEDA23 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				76A5F04FC42DD39EFA25ECA9 /* AnimationPlayer.swift in Sources */,
+				2FA59293FCDA668B1B945CDC /* AppDelegate.swift in Sources */,
+				D5124B502A52FCBFBCD0426B /* Bars.swift in Sources */,
+				26E490593854EF856EDC1379 /* CanvasView.swift in Sources */,
+				47C62954B430B1C5E0F70E4C /* InfoPanel.swift in Sources */,
+				A561EBDE79FD77530C6BEFDB /* MainMenu.swift in Sources */,
+				40FEBE4382F1DA8AEB341EA2 /* Pictures.swift in Sources */,
+				CF5CFA1C3A638A7E28E24A4A /* Preferences.swift in Sources */,
+				9830B098CF32154DF8335AD5 /* RootView.swift in Sources */,
+				1F14D80EEF2A272287E7367C /* SettingsWindow.swift in Sources */,
+				1473EF38F7165203AD34B258 /* SlideshowController.swift in Sources */,
+				D237A3DBA6C5AB915FC546AC /* TileLayer.swift in Sources */,
+				121142A39ECF010496208576 /* ViewerActions.swift in Sources */,
+				697BF80FA1DE14B80D599297 /* ViewerModel.swift in Sources */,
+				3E24F749EA656037FF223956 /* ViewerWindowController.swift in Sources */,
+				8A9E37237CFF7F703B03B20B /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		48BA0C4EB440E6C7D750E19D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5455273B1527E3B2114DCEF4 /* BrowsingTests.swift in Sources */,
+				AE1A4BDF0D2AADA95943939A /* PictureTests.swift in Sources */,
+				E54F3E57305FDB794976FD08 /* ViewerHarness.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A66A5B0E8BB05A5E7904524D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D8595E38F903D32902DE41D /* Placeholder.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A243296B97AF2CF3BA36EEA1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CA7CCEAC3C57B1E796C7B035 /* Pixstep */;
+			targetProxy = 342BDD1FF6A18D72887C5B00 /* PBXContainerItemProxy */;
+		};
+		A4A84CC1457D732C1BF68B69 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CA7CCEAC3C57B1E796C7B035 /* Pixstep */;
+			targetProxy = FBA914EC89F097AF5E8D30D6 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0530C7A511DBA04B2D22C272 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		0C0655E60A81E30874D98531 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.shlomi1993.Pixstep;
+				PRODUCT_NAME = Pixstep;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		1C2670C3BF4536FDC993BBC4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.shlomi1993.PixstepUITests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = Pixstep;
+			};
+			name = Release;
+		};
+		1F55F5A0193219788AB016B3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.shlomi1993.Pixstep;
+				PRODUCT_NAME = Pixstep;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		4FCFAC27F0712B3060D3B2CB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.shlomi1993.PixstepTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pixstep.app/Contents/MacOS/Pixstep";
+			};
+			name = Debug;
+		};
+		6FE3C80D6B4D54B0E19E21D7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.shlomi1993.PixstepTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pixstep.app/Contents/MacOS/Pixstep";
+			};
+			name = Release;
+		};
+		8FA94EF998EB5C5CA21A07F2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C61D106938D51F0D5BB40EC0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.shlomi1993.PixstepUITests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = Pixstep;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7F707605BE7E8885F9722749 /* Build configuration list for PBXNativeTarget "PixstepTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4FCFAC27F0712B3060D3B2CB /* Debug */,
+				6FE3C80D6B4D54B0E19E21D7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A9ADA4905B18C2C46F60DC1E /* Build configuration list for PBXProject "Pixstep" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0530C7A511DBA04B2D22C272 /* Debug */,
+				8FA94EF998EB5C5CA21A07F2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CA00E919C16E1A9DA43F5AF8 /* Build configuration list for PBXNativeTarget "PixstepUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C61D106938D51F0D5BB40EC0 /* Debug */,
+				1C2670C3BF4536FDC993BBC4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EC7FFBEF7497B9EF8DA8C5A1 /* Build configuration list for PBXNativeTarget "Pixstep" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C0655E60A81E30874D98531 /* Debug */,
+				1F55F5A0193219788AB016B3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F56EC84D854C86005800BA3F /* XCLocalSwiftPackageReference "Packages/ViewerCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/ViewerCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		8C60C9F6BF2F6E10D22DE3D1 /* ViewerTestSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ViewerTestSupport;
+		};
+		A97B30CDC5F7C0745E5410B5 /* ViewerTestSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ViewerTestSupport;
+		};
+		CB2BF0C08A6B0A75328BE587 /* ViewerCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ViewerCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5569C60E94BB5F7238B90661 /* Project object */;
+}

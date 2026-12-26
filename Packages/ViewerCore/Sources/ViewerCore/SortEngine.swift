@@ -4,7 +4,7 @@ public enum SortKey: String, CaseIterable, Codable, Sendable {
     case name, dateModified, dateCreated, dateTaken, size, kind
 }
 
-public struct SortOrder: Hashable, Codable, Sendable {
+public struct PictureOrder: Hashable, Codable, Sendable {
     public var key: SortKey
     public var ascending: Bool
 
@@ -18,7 +18,7 @@ public struct SortOrder: Hashable, Codable, Sendable {
 /// on the order in which the file system listed the files.
 public enum SortEngine {
     /// - Parameter datesTaken: EXIF dates by path. Pictures without one use their modification date.
-    public static func sorted(_ items: [ImageItem], by order: SortOrder, datesTaken: [String: Date] = [:]) -> [ImageItem] {
+    public static func sorted(_ items: [ImageItem], by order: PictureOrder, datesTaken: [String: Date] = [:]) -> [ImageItem] {
         let kinds =
             order.key == .kind
             ? Dictionary(Set(items.map(\.typeIdentifier)).map { ($0, SupportedTypes.kindDescription(for: $0)) }, uniquingKeysWith: { a, _ in a }) : [:]
@@ -53,16 +53,16 @@ public final class SortMemory {
 
     public init(defaults: UserDefaults) { self.defaults = defaults }
 
-    public var defaultOrder: SortOrder {
-        get { defaults.string(forKey: Self.defaultKey).flatMap(Self.decode) ?? SortOrder() }
+    public var defaultOrder: PictureOrder {
+        get { defaults.string(forKey: Self.defaultKey).flatMap(Self.decode) ?? PictureOrder() }
         set { defaults.set(Self.encode(newValue), forKey: Self.defaultKey) }
     }
 
-    public func order(for folder: URL) -> SortOrder {
+    public func order(for folder: URL) -> PictureOrder {
         entries.first { $0.hasSuffix("|" + folder.path) }.flatMap { Self.decode(String($0.prefix { $0 != "|" })) } ?? defaultOrder
     }
 
-    public func setOrder(_ order: SortOrder, for folder: URL) {
+    public func setOrder(_ order: PictureOrder, for folder: URL) {
         let others = entries.filter { !$0.hasSuffix("|" + folder.path) }
         defaults.set(Array(([Self.encode(order) + "|" + folder.path] + others).prefix(Self.limit)), forKey: Self.foldersKey)
     }
@@ -72,11 +72,11 @@ public final class SortMemory {
     /// "key,direction|folder path", most recent first.
     private var entries: [String] { defaults.stringArray(forKey: Self.foldersKey) ?? [] }
 
-    private static func encode(_ order: SortOrder) -> String { "\(order.key.rawValue),\(order.ascending ? "asc" : "desc")" }
+    private static func encode(_ order: PictureOrder) -> String { "\(order.key.rawValue),\(order.ascending ? "asc" : "desc")" }
 
-    private static func decode(_ text: String) -> SortOrder? {
+    private static func decode(_ text: String) -> PictureOrder? {
         let parts = text.split(separator: ",")
         guard parts.count == 2, let key = SortKey(rawValue: String(parts[0])) else { return nil }
-        return SortOrder(key, ascending: parts[1] == "asc")
+        return PictureOrder(key, ascending: parts[1] == "asc")
     }
 }

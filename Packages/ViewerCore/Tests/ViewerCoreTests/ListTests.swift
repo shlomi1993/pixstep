@@ -10,7 +10,7 @@ private func item(_ path: String, id: UInt64? = nil, size: Int64 = 0, modified: 
 
 final class SortEngineTests: XCTestCase {
     private func names(_ items: [ImageItem], _ key: SortKey, ascending: Bool = true, taken: [String: Date] = [:]) -> [String] {
-        SortEngine.sorted(items, by: SortOrder(key, ascending: ascending), datesTaken: taken).map(\.name)
+        SortEngine.sorted(items, by: PictureOrder(key, ascending: ascending), datesTaken: taken).map(\.name)
     }
 
     func testNaturalOrderPutsImg2BeforeImg10() {
@@ -52,7 +52,7 @@ final class SortEngineTests: XCTestCase {
 
     func testSameNameInDifferentFoldersUsesThePath() {
         let items = [item("/b/x.jpg"), item("/a/x.jpg")]
-        XCTAssertEqual(SortEngine.sorted(items, by: SortOrder()).map(\.url.path), ["/a/x.jpg", "/b/x.jpg"])
+        XCTAssertEqual(SortEngine.sorted(items, by: PictureOrder()).map(\.url.path), ["/a/x.jpg", "/b/x.jpg"])
     }
 
     func testDateTakenFallsBackToDateModified() {
@@ -80,21 +80,21 @@ final class SortMemoryTests: XCTestCase {
     func testRemembersPerFolderAndFallsBackToTheDefault() {
         let memory = SortMemory(defaults: defaults)
         let (a, b) = (URL(fileURLWithPath: "/a"), URL(fileURLWithPath: "/b|odd"))
-        XCTAssertEqual(memory.order(for: a), SortOrder(.name))
-        memory.setOrder(SortOrder(.size, ascending: false), for: a)
-        memory.setOrder(SortOrder(.kind), for: b)
-        memory.defaultOrder = SortOrder(.dateTaken)
+        XCTAssertEqual(memory.order(for: a), PictureOrder(.name))
+        memory.setOrder(PictureOrder(.size, ascending: false), for: a)
+        memory.setOrder(PictureOrder(.kind), for: b)
+        memory.defaultOrder = PictureOrder(.dateTaken)
         let reloaded = SortMemory(defaults: defaults)
-        XCTAssertEqual(reloaded.order(for: a), SortOrder(.size, ascending: false))
-        XCTAssertEqual(reloaded.order(for: b), SortOrder(.kind))
-        XCTAssertEqual(reloaded.order(for: URL(fileURLWithPath: "/c")), SortOrder(.dateTaken))
+        XCTAssertEqual(reloaded.order(for: a), PictureOrder(.size, ascending: false))
+        XCTAssertEqual(reloaded.order(for: b), PictureOrder(.kind))
+        XCTAssertEqual(reloaded.order(for: URL(fileURLWithPath: "/c")), PictureOrder(.dateTaken))
         memory.forgetFolders()
-        XCTAssertEqual(memory.order(for: a), SortOrder(.dateTaken))
+        XCTAssertEqual(memory.order(for: a), PictureOrder(.dateTaken))
     }
 
     func testKeepsOnlyTheMostRecentFolders() {
         let memory = SortMemory(defaults: defaults)
-        for i in 0..<510 { memory.setOrder(SortOrder(.size), for: URL(fileURLWithPath: "/f\(i)")) }
+        for i in 0..<510 { memory.setOrder(PictureOrder(.size), for: URL(fileURLWithPath: "/f\(i)")) }
         XCTAssertEqual(memory.order(for: URL(fileURLWithPath: "/f0")).key, .name)
         XCTAssertEqual(memory.order(for: URL(fileURLWithPath: "/f509")).key, .size)
     }
@@ -103,8 +103,8 @@ final class SortMemoryTests: XCTestCase {
         defaults.set("nonsense", forKey: "defaultSort")
         defaults.set(["bad|/a", "size,desc|/b"], forKey: "sortByFolder")
         let memory = SortMemory(defaults: defaults)
-        XCTAssertEqual(memory.order(for: URL(fileURLWithPath: "/a")), SortOrder())
-        XCTAssertEqual(memory.order(for: URL(fileURLWithPath: "/b")), SortOrder(.size, ascending: false))
+        XCTAssertEqual(memory.order(for: URL(fileURLWithPath: "/a")), PictureOrder())
+        XCTAssertEqual(memory.order(for: URL(fileURLWithPath: "/b")), PictureOrder(.size, ascending: false))
     }
 }
 
@@ -227,6 +227,14 @@ final class PlaylistTests: XCTestCase {
         var p = list(["a", "b", "c"], at: 0)
         XCTAssertEqual(p.update(with: p.items.reversed()), .unchanged)
         XCTAssertEqual(p.current?.name, "a")
+        XCTAssertEqual(p.position, 3)
+    }
+
+    func testReplaceKeepsOrderAndPosition() {
+        var p = list(["a", "b", "c"], at: 2)
+        p.replace(item("b", id: 9, size: 5))
+        p.replace(item("unknown"))
+        XCTAssertEqual(p.items.map(\.size), [0, 5, 0])
         XCTAssertEqual(p.position, 3)
     }
 

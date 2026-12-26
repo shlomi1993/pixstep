@@ -50,6 +50,20 @@ public enum FolderScanner {
         return item
     }
 
+    /// Looks the same files up again: drops the ones that are gone and follows the ones that were renamed in their folder.
+    /// Used for selections, which never gain files.
+    public static func refresh(_ items: [ImageItem]) -> [ImageItem] {
+        var folders: [URL: [FileID: ImageItem]] = [:]
+        return items.compactMap { item in
+            if let same = try? self.item(for: item.url) { return same }
+            guard let id = item.fileID else { return nil }
+            let folder = item.url.deletingLastPathComponent()
+            let byID = folders[folder] ?? Dictionary((try? scan(folder))?.compactMap { found in found.fileID.map { ($0, found) } } ?? [], uniquingKeysWith: { a, _ in a })
+            folders[folder] = byID
+            return byID[id]
+        }
+    }
+
     public static func isFolder(_ url: URL) -> Bool {
         var isDirectory: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue

@@ -125,6 +125,11 @@ public struct Playlist: Equatable, Sendable {
         return .replaced
     }
 
+    /// Swaps in new attributes for a file that is already in the list, without moving anything.
+    public mutating func replace(_ item: ImageItem) {
+        if let found = items.firstIndex(where: { $0.url.path == item.url.path }) { items[found] = item }
+    }
+
     /// Takes the current picture out. The next one becomes current, or the first one after the end when wrapping.
     @discardableResult
     public mutating func removeCurrent() -> ImageItem? {
