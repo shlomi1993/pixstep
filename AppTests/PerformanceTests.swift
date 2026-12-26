@@ -7,9 +7,8 @@ import XCTest
 
 /// The speed budgets. Lines that begin with "perf:" are collected by scripts/test.sh.
 final class PerformanceTests: ViewerTestCase {
-    /// Milliseconds allowed. CI multiplies all of them, because its virtual machines are slow and uneven.
+    /// Milliseconds allowed.
     private static func budget(_ milliseconds: Double) -> Double { milliseconds * slack }
-    private static let slack = ProcessInfo.processInfo.environment["SPEED_SLACK"].flatMap(Double.init) ?? 1
 
     private func milliseconds(_ body: () -> Void) -> Double {
         let start = CACurrentMediaTime()

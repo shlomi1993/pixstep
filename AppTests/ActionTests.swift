@@ -242,7 +242,7 @@ final class FileActionTests: ViewerTestCase {
         viewer.save(model.current!, as: fixtures.url("A.JPG"), turns: model.turns)
         finishSaving()
         XCTAssertEqual(corners("a.jpg"), "BRGY")
-        XCTAssertEqual(model.turns, 0)
+        waitUntil("the saved picture is shown") { self.model.turns == 0 }
     }
 
     // MARK: Permission
@@ -262,6 +262,22 @@ final class FileActionTests: ViewerTestCase {
         settle()
         XCTAssertNil(model.banner)
         XCTAssertEqual(status, "b.jpg | 2 of 3")
+    }
+
+    /// The UI tests press its button. macOS does not let the app itself do that.
+    func testAllowAccessOpensThePanelAtTheFolder() throws {
+        try FileManager.default.setAttributes([.posixPermissions: 0o300], ofItemAtPath: fixtures.folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fixtures.folder.path) }
+        open(fixtures.url("b.jpg"))
+        viewer.perform(ChromeState.Command.allowFolder(fixtures.folder))
+        waitUntil("the panel opens") { self.viewer.window?.attachedSheet?.isVisible == true }
+        let panel = try XCTUnwrap(viewer.window?.attachedSheet as? NSOpenPanel)
+        XCTAssertEqual(panel.prompt, "Allow")
+        XCTAssertTrue(panel.canChooseDirectories && !panel.canChooseFiles)
+        XCTAssertEqual(panel.directoryURL?.resolvingSymlinksInPath().path, fixtures.folder.resolvingSymlinksInPath().path)
+        panel.cancel(nil)
+        waitUntil("the panel closes") { self.viewer.window?.attachedSheet == nil }
+        XCTAssertEqual(model.banner, .folderDenied(fixtures.folder), "still offered")
     }
 
     // MARK: Menus, settings, info

@@ -174,6 +174,7 @@ final class FolderPerformanceTests: XCTestCase {
         }
         let median = samples.sorted()[samples.count / 2]
         print(String(format: "perf: scan and sort 5,000 files: median %.0f ms, worst %.0f ms", median, samples.max()!))
-        XCTAssertLessThan(median, 500)
+        // CI allows more time, because its virtual machines are slow and uneven.
+        XCTAssertLessThan(median, 500 * (ProcessInfo.processInfo.environment["SPEED_SLACK"].flatMap(Double.init) ?? 1))
     }
 }

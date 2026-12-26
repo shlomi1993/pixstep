@@ -163,10 +163,12 @@ final class BrowsingUITests: UITestCase {
         XCTAssertTrue(allow.waitForExistence(timeout: 5))
         XCTAssertEqual(window.images["canvas"].label, "img 2.jpg", "the picture itself is shown")
         attachScreenshot("access banner")
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fixtures.folder.path)
         allow.click()
-        let choose = window.sheets.buttons["Allow"]
-        XCTAssertTrue(choose.waitForExistence(timeout: 10))
+        // The panel belongs to a system service, which takes a while to start on a fresh machine.
+        let choose = app.buttons["Allow"].firstMatch
+        XCTAssertTrue(choose.waitForExistence(timeout: 60))
+        attachScreenshot("access panel")
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fixtures.folder.path)
         choose.click()
         expect("img 2.jpg", "2 of 5")
         XCTAssertFalse(allow.exists)
@@ -320,7 +322,9 @@ final class ActionUITests: UITestCase {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion]) { issue in
             print("audit: \(issue.compactDescription) \(issue.element?.description ?? "")")
             // Parts of the window that AppKit draws itself.
-            return issue.element?.elementType == .window || issue.element == nil
+            guard let element = issue.element, element.elementType != .window else { return true }
+            // The audit takes "1.jpg" for a label someone forgot to write. Here the file name is what people need to hear.
+            return issue.auditType == .sufficientElementDescription && element.identifier == "canvas" && element.label == "1.jpg"
         }
     }
 }

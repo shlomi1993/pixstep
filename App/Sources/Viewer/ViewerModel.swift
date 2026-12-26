@@ -375,6 +375,8 @@ final class ViewerModel: ObservableObject {
         if current?.url.path == path { refreshCurrent(savedTurns: state.turns) }
     }
 
+    var isSaving: Bool { !saving.isEmpty }
+
     /// Waits for file changes that are still being written.
     static func finishWriting() { fileQueue.sync {} }
 

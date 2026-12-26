@@ -191,7 +191,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     }
 
     /// From the bars.
-    private func perform(_ command: ChromeState.Command) {
+    func perform(_ command: ChromeState.Command) {
         switch command {
         case .previous: goToPrevious(nil)
         case .next: goToNext(nil)

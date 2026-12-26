@@ -32,6 +32,8 @@ class ViewerTestCase: XCTestCase {
     private(set) var viewer: ViewerWindowController!
     /// Not the one the developer is using.
     let pasteboard = NSPasteboard(name: NSPasteboard.Name("PixstepTests"))
+    /// CI multiplies every time limit, because its virtual machines are slow and uneven.
+    static let slack = ProcessInfo.processInfo.environment["SPEED_SLACK"].flatMap(Double.init) ?? 1
 
     var app: AppDelegate { NSApp.delegate as! AppDelegate }
     var model: ViewerModel { viewer.model }
@@ -74,7 +76,7 @@ class ViewerTestCase: XCTestCase {
     }
 
     func waitUntil(_ what: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) {
-        let limit = Date(timeIntervalSinceNow: timeout)
+        let limit = Date(timeIntervalSinceNow: timeout * Self.slack)
         while !condition() {
             guard Date() < limit else { return XCTFail("timed out waiting until \(what)", file: file, line: line) }
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.002))
@@ -100,7 +102,7 @@ class ViewerTestCase: XCTestCase {
 
     /// Waits for files that are being written, and for the window to notice.
     func finishSaving() {
-        ViewerModel.finishWriting()
+        waitUntil("the file is saved") { !self.model.isSaving }
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
         settle()
     }
