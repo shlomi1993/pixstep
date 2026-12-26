@@ -20,7 +20,9 @@ fi
 
 run() { # name, test identifiers…
     local name="$1"; shift
-    xcodebuild "${common[@]}" -resultBundlePath "$logs/$name.xcresult" test-without-building "${@/#/-only-testing:}" >"$logs/$name.log" 2>&1
+    # A test that hangs is stopped after three minutes, with a report of where it hung.
+    xcodebuild "${common[@]}" -resultBundlePath "$logs/$name.xcresult" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 \
+        -default-test-execution-time-allowance 180 test-without-building "${@/#/-only-testing:}" >"$logs/$name.log" 2>&1
     echo $? >"$logs/$name.status"
 }
 

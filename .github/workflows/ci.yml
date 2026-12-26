@@ -9,8 +9,9 @@ on:
 permissions:
   contents: read
 
-# The Intel runners, because GitHub often has no free Apple silicon ones: jobs waited 15 minutes and were then dropped.
-# Development happens on Apple silicon, so between the two both halves of the universal app are tested.
+# The tests that open windows run on Apple silicon. They cannot run on macos-26-intel: the service that draws file icons
+# never starts there, so any app that shows a document's icon in its title bar hangs.
+# The other jobs run on Intel, so both halves of the universal app are built and tested.
 
 # A newer push cancels the older run of the same branch. Every commit on main runs to the end.
 concurrency:
@@ -35,7 +36,7 @@ jobs:
 
   app:
     name: App and speed tests
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -44,14 +45,15 @@ jobs:
           # The speed budgets are for a real Mac. This is a shared virtual machine without a graphics card.
           TEST_RUNNER_SPEED_SLACK: 8
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !success() }}
         with:
           name: app-test-logs
           path: .dist/test-logs
+          include-hidden-files: true
 
   ui:
     name: UI tests
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
