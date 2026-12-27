@@ -13,23 +13,25 @@ private func find<T: NSView>(_ type: T.Type, _ id: String, in view: NSView?) -> 
     return view.subviews.lazy.compactMap { find(type, id, in: $0) }.first
 }
 
-final class VideoTests: ViewerTestCase {
-    private var playback: Playback { model.playback }
+class VideoTestCase: ViewerTestCase {
+    var playback: Playback { model.playback }
 
     /// Opens a video without playing it, so that nothing moves unless the test says so.
-    private func openPaused(_ name: String) {
+    func openPaused(_ name: String) {
         set(false, Preferences.Key.playsVideos)
         open(fixtures.url(name))
         waitForPlayer()
     }
 
-    private func waitForPlayer() { waitUntil("the player is ready") { self.playback.player?.currentItem?.status == .readyToPlay } }
+    func waitForPlayer() { waitUntil("the player is ready") { self.playback.player?.currentItem?.status == .readyToPlay } }
 
-    private func wait(_ seconds: TimeInterval) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
+    func wait(_ seconds: TimeInterval) { RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)) }
 
     /// Where the player really is, not what the bar says.
-    private var position: TimeInterval { playback.player?.currentTime().seconds ?? -1 }
+    var position: TimeInterval { playback.player?.currentTime().seconds ?? -1 }
+}
 
+final class VideoTests: VideoTestCase {
     // MARK: Browsing
 
     func testArrowsStepThroughPicturesAndVideosTogether() {
@@ -164,6 +166,21 @@ final class VideoTests: ViewerTestCase {
         waitForPlayer()
         waitUntil("it goes to the chosen position") { abs(self.position - 2) < 0.05 }
         XCTAssertEqual(playback.player?.rate, 0)
+    }
+
+    /// On a slow drive this can last seconds. Space must not jump to the next file then.
+    func testKeysPressedWhileTheFirstFrameLoads() {
+        fixtures.small("a.jpg")
+        fixtures.video("b.mp4", seconds: 5)
+        fixtures.small("c.jpg")
+        open(fixtures.url("a.jpg"))
+        model.open([fixtures.url("b.mp4")])
+        guard case .loading = model.phase else { return XCTFail("already loaded, so this tests nothing") }
+        press(Self.space)
+        press(125)
+        settle()
+        XCTAssertEqual(status, "b.mp4 | 2 of 3")
+        XCTAssertEqual(playback.volume, 0.9, accuracy: 0.001)
     }
 
     func testStopsAtTheEndAndStartsAgain() {
@@ -368,6 +385,28 @@ final class VideoTests: ViewerTestCase {
         XCTAssertFalse(playback.player === player)
     }
 
+    /// While a video is being copied into the folder, it cannot be read until the last part arrives.
+    func testAVideoThatIsStillBeingCopiedAppearsWhenItIsComplete() throws {
+        let whole = try Data(contentsOf: fixtures.video("source.mp4", seconds: 5))
+        try FileManager.default.removeItem(at: fixtures.url("source.mp4"))
+        let url = fixtures.data("a.mp4", whole.prefix(100))
+        open(url)
+        var changes: [Bool] = []
+        let observer = model.$showsPlayback.dropFirst().sink { changes.append($0) }
+        for part in 1...3 {
+            let size = model.current?.size
+            try whole.prefix(whole.count * part / 4).write(to: url)
+            waitUntil("the change is noticed") { self.model.current?.size != size }
+            wait(0.2)
+            guard case .failed = model.phase else { return XCTFail("part \(part) cannot be readable") }
+        }
+        XCTAssertFalse(changes.contains(true), "the playback bar does not flicker")
+        try whole.write(to: url)
+        waitUntil("it plays") { self.position > 0.1 }
+        XCTAssertTrue(model.showsPlayback)
+        observer.cancel()
+    }
+
     func testDeletingAPlayingVideoShowsTheNextFile() {
         set(false, Preferences.Key.confirmsDelete)
         fixtures.video("a.mp4", seconds: 5)
@@ -385,9 +424,9 @@ final class VideoTests: ViewerTestCase {
         viewer.close()
         XCTAssertNil(playback.player, "closing the window stops it")
     }
+}
 
-    // MARK: Slide show
-
+final class VideoSlideshowTests: VideoTestCase {
     private func startSlideshow(_ name: String) -> SlideshowController {
         set("none", Preferences.Key.transition)
         set("fast", Preferences.Key.speed)
@@ -411,6 +450,26 @@ final class VideoTests: ViewerTestCase {
         show.next()
         XCTAssertEqual(show.current?.name, "2.jpg")
         show.end()
+    }
+
+    func testTheWindowStaysQuietIfItsVideoLoadsDuringTheSlideshow() {
+        fixtures.small("1.jpg")
+        fixtures.video("2.mp4", seconds: 1)
+        fixtures.small("3.jpg")
+        set("none", Preferences.Key.transition)
+        open(fixtures.url("1.jpg"))
+        model.open([fixtures.url("2.mp4"), fixtures.url("3.jpg")])
+        viewer.startSlideshow(in: NSRect(x: 40, y: 40, width: 320, height: 200))
+        guard case .loading = model.phase else { return XCTFail("already loaded, so this tests nothing") }
+        settle()
+        XCTAssertTrue(model.isVideo)
+        XCTAssertFalse(playback.isPlaying)
+        waitUntil("the slide show plays it to its end", timeout: 4) { self.viewer.slideshow?.current?.name == "3.jpg" }
+        viewer.slideshow?.end()
+        settle()
+        press(Self.left)
+        settle()
+        XCTAssertTrue(playback.isPlaying, "afterwards videos play as before")
     }
 
     func testTheSlideshowGoesOnAfterAnInterruptedDownload() {

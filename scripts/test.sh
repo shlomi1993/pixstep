@@ -34,6 +34,7 @@ if [[ "$mode" != "--ui-only" ]]; then
     run app-files PixstepTests/RobustnessTests PixstepTests/SlideshowTests &
     run app-actions PixstepTests/RotationTests PixstepTests/FileActionTests &
     run app-video PixstepTests/VideoTests &
+    run app-video-slideshow PixstepTests/VideoSlideshowTests &
     wait
     # Alone, because anything running at the same time would distort the measurements.
     run performance PixstepTests/PerformanceTests
