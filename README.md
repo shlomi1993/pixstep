@@ -95,7 +95,7 @@ scripts/build-release.sh
 open dist
 ```
 
-This makes `dist/Pixstep-1.1.0.zip`. Unpack it and move Pixstep to Applications. Add `--dmg` to also
+This makes `dist/Pixstep-1.2.0.zip`. Unpack it and move Pixstep to Applications. Add `--dmg` to also
 get a disk image. An app you built yourself opens without a warning. To work on the code, open
 `Pixstep.xcodeproj` in Xcode and press ⌘R.
 
@@ -242,9 +242,9 @@ an Apple Developer account:
 xcrun notarytool store-credentials pixstep --apple-id YOU@EXAMPLE.COM --team-id TEAMID
 
 IDENTITY="Developer ID Application: Your Name (TEAMID)" scripts/build-release.sh
-xcrun notarytool submit dist/Pixstep-1.1.0.zip --keychain-profile pixstep --wait
+xcrun notarytool submit dist/Pixstep-1.2.0.zip --keychain-profile pixstep --wait
 xcrun stapler staple .dist/DerivedData/Build/Products/Release/Pixstep.app
-ditto -c -k --keepParent .dist/DerivedData/Build/Products/Release/Pixstep.app dist/Pixstep-1.1.0.zip
+ditto -c -k --keepParent .dist/DerivedData/Build/Products/Release/Pixstep.app dist/Pixstep-1.2.0.zip
 ```
 
 ## License
