@@ -145,17 +145,33 @@ Decisions:
 - **iCloud files that are not downloaded** load in a queue of their own. A video can take minutes to
   arrive, and other files must not wait for it.
 
+## Pages
+
+A TIFF file can hold many pages, usually a scanned document or a fax. A bar above the controls shows
+"Page 2 of 5", in the place where videos have their playback bar.
+
+- **⌥← and ⌥→ move inside a file**, through pages or through a video. The plain arrow keys always go to
+  another file, so a long document is never in the way.
+- **A page is an `ImageItem` with a page number.** The number is part of the cache key, so loading in
+  advance, tiles, copying, printing and exporting work for pages without code of their own.
+- **`TIFFPages` reads the lists of tags itself**, because ImageIO cannot do two things: skip the
+  reduced copies that some programs store next to a page, and change the orientation of any page but
+  the first.
+- **The zoom stays** when the page changes, to read a document at one size.
+
 ## Rotation
 
 Windows 7 writes the rotation to the file and re-compresses some JPEGs. Pixstep also writes it, but
 only by changing the orientation tag:
 
 1. JPEG with an orientation tag: the two bytes of the tag are changed. Nothing else is.
-2. Other JPEG, PNG, TIFF, HEIC: ImageIO copies the file with a new tag, without re-encoding.
-3. Everything else (GIF, BMP, WebP, AVIF, RAW): the view rotates and the file is not touched.
+2. TIFF: the same two bytes, of the page on screen. If the page has no such tag, its list of tags is
+   written again at the end of the file with one more, and the file points to the new list.
+3. Other JPEG, PNG, HEIC: ImageIO copies the file with a new tag, without re-encoding.
+4. Everything else (GIF, BMP, WebP, AVIF, RAW): the view rotates and the file is not touched.
 
 The new file is written next to the original, checked (same format, frame count and dimensions, and
-the expected orientation), then swapped in atomically. If a check fails, the original stays. The
+the expected orientation; for TIFF also that the other pages are as they were), then swapped in atomically. If a check fails, the original stays. The
 first rotation asks whether to save rotations or only rotate the view. Saving happens when you leave
 the picture, as in Windows, so turning four times writes nothing.
 

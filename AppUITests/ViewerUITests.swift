@@ -314,6 +314,27 @@ final class ActionUITests: UITestCase {
         attachScreenshot("settings")
     }
 
+    func testPages() {
+        fixtures.small("a.jpg")
+        fixtures.tiff("b.tif", [.init(width: 900, height: 600), .init(width: 600, height: 900), .init(width: 800, height: 800)])
+        launch(fixtures.url("b.tif"))
+        expect("b.tif", "2 of 2")
+        func page() -> String { window.staticTexts["page.number"].value as? String ?? "" }
+        XCTAssertEqual(page(), "Page 1 of 3")
+        XCTAssertFalse(button("page.previous").isEnabled)
+        app.typeKey(.rightArrow, modifierFlags: .option)
+        wait("⌥→ shows the next page") { page() == "Page 2 of 3" && self.status("dimensions") == "600 × 900" }
+        button("page.next").click()
+        wait("so does the button") { page() == "Page 3 of 3" && self.status("dimensions") == "800 × 800" }
+        XCTAssertFalse(button("page.next").isEnabled)
+        attachScreenshot("pages")
+        app.typeKey(.leftArrow, modifierFlags: .option)
+        wait("⌥← goes back") { page() == "Page 2 of 3" }
+        app.typeKey(.rightArrow, modifierFlags: [])
+        expect("a.jpg", "1 of 2")
+        XCTAssertFalse(button("page.next").exists)
+    }
+
     func testVideo() {
         fixtures.small("a.jpg")
         fixtures.video("b.mp4", of: Fixtures.scene(width: 1280, height: 720), seconds: 60, framesPerSecond: 5, sound: true)
@@ -334,6 +355,11 @@ final class ActionUITests: UITestCase {
         let dropped = seconds()
         button("playback.play").click()
         wait("it goes on from there", timeout: 20) { seconds() > dropped }
+        // Next Page has the same key in another menu.
+        app.typeKey(.space, modifierFlags: [])
+        let paused = seconds()
+        app.typeKey(.rightArrow, modifierFlags: .option)
+        wait("⌥→ skips") { (paused + 4...paused + 6).contains(seconds()) }
         attachScreenshot("video")
         let before = window.frame
         app.typeKey("f", modifierFlags: [.command, .control])
@@ -363,6 +389,12 @@ final class ActionUITests: UITestCase {
         expect("4.mp4", "4 of 4")
         XCTAssertTrue(button("playback.play").waitForExistence(timeout: 5))
         try audit("4.mp4")
+        fixtures.tiff("5.tif", [.init(width: 900, height: 600), .init(width: 600, height: 900)])
+        expect("4.mp4", "4 of 5")
+        app.typeKey(.end, modifierFlags: [])
+        expect("5.tif", "5 of 5")
+        XCTAssertTrue(button("page.next").waitForExistence(timeout: 5))
+        try audit("5.tif")
     }
 
     /// Finds controls without a label, low contrast and similar problems.

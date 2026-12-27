@@ -59,7 +59,8 @@ final class CanvasView: NSView {
 
     // MARK: The picture
 
-    /// Shows a picture. The zoom starts at best fit, unless this is a new version of the picture already on screen.
+    /// Shows a picture. The zoom starts at best fit, unless this is a new version of the picture already on screen, or another
+    /// page of the file.
     func display(_ image: DecodedImage, item: ImageItem, turns: Int) {
         let isSamePicture = self.item?.url.path == item.url.path && self.image != nil
         let keepsAnimation = isSamePicture && self.item?.version == item.version && player != nil
@@ -257,7 +258,7 @@ final class CanvasView: NSView {
             guard !isDetailRequested else { return }
             isDetailRequested = true
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                let full = try? Pictures.decoder.decode(item.url, maxPixel: nil)
+                let full = try? Pictures.decoder.decode(item.url, page: item.page, maxPixel: nil)
                 DispatchQueue.main.async { [weak self] in
                     guard let self, let full, self.item?.version == item.version, self.isDetailRequested else { return }
                     self.image = full
@@ -266,7 +267,7 @@ final class CanvasView: NSView {
             }
         } else if let root = layer {
             let visible = tiles.convert(root.bounds.insetBy(dx: -bounds.width * 0.1, dy: -bounds.height * 0.1), from: root)
-            tiles.show(url: item.url, version: item.version, area: visible, scale: scale)
+            tiles.show(item, area: visible, scale: scale)
         }
     }
 

@@ -56,8 +56,8 @@ final class TileLayer: CALayer {
 
     /// Loads the tiles that cover an area and drops the rest.
     /// - Parameter scale: Screen pixels per stored pixel.
-    func show(url: URL, version: ImageItem.Version, area: CGRect, scale: CGFloat) {
-        guard self.version == version, let decoder else { return prepare(url: url, version: version) }
+    func show(_ item: ImageItem, area: CGRect, scale: CGFloat) {
+        guard version == item.version, let decoder else { return prepare(item) }
         wanted = decoder.tiles(covering: area, factor: RegionDecoder.factor(forScale: scale))
         let needed = Set(wanted)
         for (tile, operation) in loading where !needed.contains(tile) {
@@ -68,13 +68,14 @@ final class TileLayer: CALayer {
         removeStale()
     }
 
-    private func prepare(url: URL, version: ImageItem.Version) {
+    private func prepare(_ item: ImageItem) {
+        let version = item.version
         guard self.version != version else { return }
         clear()
         self.version = version
         isOpening = true
         Self.queue.addOperation { [weak self] in
-            let decoder = RegionDecoder(url: url)
+            let decoder = RegionDecoder(url: item.url, page: item.page)
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.version == version else { return }
                 self.isOpening = false

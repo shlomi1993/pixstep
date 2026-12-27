@@ -5,7 +5,7 @@ import ViewerCore
 @MainActor
 final class ChromeState: ObservableObject {
     enum Command {
-        case previous, next, slideshow, rotateLeft, rotateRight, delete
+        case previous, next, previousPage, nextPage, slideshow, rotateLeft, rotateRight, delete
         case zoom(CanvasView.Zoom)
         case open, print, share, export, saveAs, copy, reveal, info, close
         case sort(PictureOrder)
@@ -388,6 +388,30 @@ struct PlaybackBar: View {
     }
 
     private func perform(_ action: @escaping (Playback) -> Void) { chrome.perform(.playback(action)) }
+}
+
+// MARK: - Page bar
+
+/// Steps through the pages of one file. In the same place as the playback bar.
+struct PageBar: View {
+    @ObservedObject var model: ViewerModel
+    let chrome: ChromeState
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let colors = BarColors(scheme: scheme)
+        HStack(spacing: 6) {
+            IconButton("chevron.left", "Previous page (⌥←)", "page.previous", colors.icon) { chrome.perform(.previousPage) }
+                .disabled(!model.canGoToPreviousPage)
+            Text(model.pageText).frame(minWidth: 96).accessibilityLabel("Page").accessibilityValue(model.pageText).accessibilityIdentifier("page.number")
+            IconButton("chevron.right", "Next page (⌥→)", "page.next", colors.icon) { chrome.perform(.nextPage) }.disabled(!model.canGoToNextPage)
+        }
+        .font(.system(size: 11.5).monospacedDigit()).foregroundStyle(colors.text)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(VisualEffect(material: .headerView))
+        .overlay(alignment: .top) { colors.line.opacity(0.6).frame(height: 1) }
+        .environment(\.layoutDirection, .leftToRight)
+    }
 }
 
 // MARK: - Messages

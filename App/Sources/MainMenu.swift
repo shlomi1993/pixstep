@@ -152,6 +152,9 @@ enum MainMenu {
                 item("First", #selector(Viewer.goToFirst(_:)), key(NSHomeFunctionKey), []),
                 item("Last", #selector(Viewer.goToLast(_:)), key(NSEndFunctionKey), []),
                 .separator(),
+                item("Next Page", #selector(Viewer.goToNextPage(_:)), key(NSRightArrowFunctionKey), .option),
+                item("Previous Page", #selector(Viewer.goToPreviousPage(_:)), key(NSLeftArrowFunctionKey), .option),
+                .separator(),
                 item("Slide Show", #selector(Viewer.startSlideshow(_:)), "f", [.command, .shift]),
             ])
     }

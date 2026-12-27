@@ -38,6 +38,10 @@ final class ViewerModel: ObservableObject {
     @Published var banner: Banner?
     /// Whether the window has the controls for playing. They appear with the first frame, or a moment before.
     @Published private(set) var showsPlayback = false
+    /// Pages in the current file, counted when it was read.
+    @Published private(set) var pageCount = 1
+    /// The page on screen, counted from 0.
+    @Published private(set) var page = 0 { didSet { if page != oldValue { onCurrentChange?(current) } } }
     /// Set during a slide show. A video that finishes loading behind it must not play.
     var isBehindSlideshow = false { didSet { if isBehindSlideshow { playback.pause() } } }
     /// Quarter turns clockwise that are only on screen so far.
@@ -50,8 +54,8 @@ final class ViewerModel: ObservableObject {
     private var stepsWaiting = 0
     private var needsAnotherIndex = false
     private var indexGeneration = 0
-    /// Rotations being written, by path. Saves run one after another, so several for one file add up.
-    private var saving: [String: (turns: Int, writes: Int)] = [:]
+    /// Rotations being written, by path, with the turns of each page. Saves run one after another, so several for one file add up.
+    private var saving: [String: (turns: [Int: Int], writes: Int)] = [:]
     private var slowLoad: DispatchWorkItem?
     private let datesTaken = DateTakenIndex()
     private static let folderQueue = DispatchQueue(label: "Pixstep.folders", qos: .userInitiated, attributes: .concurrent)
@@ -67,7 +71,8 @@ final class ViewerModel: ObservableObject {
         }
     }
 
-    var current: ImageItem? { playlist.current }
+    /// The current file, at the page on screen.
+    var current: ImageItem? { playlist.current?.at(page: page) }
     var image: DecodedImage? {
         if case .image(let image) = phase { return image }
         return nil
@@ -222,24 +227,37 @@ final class ViewerModel: ObservableObject {
     }
 
     /// Moves to a file by path, for example when the slide show ends on another picture.
+    /// - Parameter page: Nil for any page if the file is on screen already, else the first.
     @discardableResult
-    func select(path: String) -> Bool {
-        guard current?.url.path != path else { return true }
+    func select(path: String, page: Int? = nil) -> Bool {
+        guard current?.url.path != path || self.page != page ?? self.page else { return true }
         var moved = playlist
         guard moved.select(path: path) else { return false }
         saveRotation()
         playlist = moved
-        showCurrent()
+        showCurrent(page: page ?? 0)
         return true
     }
 
-    private func showCurrent() {
+    var canGoToNextPage: Bool { page < pageCount - 1 }
+    var canGoToPreviousPage: Bool { page > 0 }
+
+    /// Moves within a file that has several pages. Stops at both ends.
+    func movePage(by offset: Int) {
+        let target = page + offset
+        guard target >= 0, target < pageCount else { return }
+        saveRotation()
+        showCurrent(page: target, isSameFile: true)
+    }
+
+    private func showCurrent(page: Int = 0, isSameFile: Bool = false) {
         request?.cancel()
         slowLoad?.cancel()
         playback.close()
+        self.page = page
         showsPlayback = current?.isVideo ?? false
         // Coming back to a picture whose rotation is still being written: show it the way it will be.
-        turns = current.flatMap { saving[$0.url.path]?.turns } ?? 0
+        turns = current.flatMap { saving[$0.url.path]?.turns[page] } ?? 0
         if case .notice = banner { banner = nil }
         guard let item = current else {
             phase = .empty
@@ -251,6 +269,8 @@ final class ViewerModel: ObservableObject {
             show(.success(image), item: item)
         } else {
             phase = .loading
+            // The page bar stays while another page loads.
+            if !isSameFile, pageCount != 1 { pageCount = 1 }
             // The old picture stays for a moment, because most pictures arrive before a blank window would be noticed.
             let blank = DispatchWorkItem { [weak self] in self?.canvas?.clear() }
             slowLoad = blank
@@ -260,7 +280,7 @@ final class ViewerModel: ObservableObject {
             }
         }
         prefetch()
-        announce(item)
+        announce(isSameFile ? pageText : "\(item.name), \(positionText)")
     }
 
     private func handle(_ event: ImageLoader.Event, item: ImageItem) {
@@ -268,7 +288,9 @@ final class ViewerModel: ObservableObject {
         slowLoad?.cancel()
         switch event {
         case .preview(let image): canvas?.display(image, item: item, turns: turns)
-        case .finished(let result): show(result, item: item)
+        case .finished(let result):
+            show(result, item: item)
+            if pageCount > 1 { prefetch() }
         }
     }
 
@@ -276,6 +298,9 @@ final class ViewerModel: ObservableObject {
         switch result {
         case .success(let image):
             if showsPlayback != (image.video != nil) { showsPlayback.toggle() }
+            if pageCount != image.pageCount { pageCount = image.pageCount }
+            // Another app took pages out of the file.
+            if page != image.page { page = image.page }
             // The canvas goes first, so that the zoom it reports belongs to the new picture.
             canvas?.display(image, item: item, turns: turns)
             phase = .image(image)
@@ -285,18 +310,23 @@ final class ViewerModel: ObservableObject {
         case .failure(let error):
             canvas?.clear()
             showsPlayback = false
+            pageCount = 1
             phase = .failed(error)
         }
     }
 
     private func prefetch() {
-        Pictures.loader.prefetch(playlist.neighbors(ahead: 3, behind: 1, movingForward: movingForward), owner: id)
+        // The next pages first, because they are part of what is being looked at.
+        let pages = [page + 1, page - 1].filter { $0 >= 0 && $0 < pageCount }.compactMap { playlist.current?.at(page: $0) }
+        Pictures.loader.prefetch(pages + playlist.neighbors(ahead: 3, behind: 1, movingForward: movingForward), owner: id)
     }
 
     /// The current file changed on disk. Swaps the new version in without resetting the zoom.
     private func refreshCurrent(savedTurns: Int = 0) {
         // Our own save is still running and will do this itself.
         guard let item = current, saving[item.url.path] == nil else { return }
+        // The list knows files, not pages.
+        if page != 0 { onCurrentChange?(item) }
         // A video that is renamed, or still being recorded, goes on playing. One that was replaced starts again.
         if playback.isShowing(item) {
             canvas?.rename(item)
@@ -313,11 +343,11 @@ final class ViewerModel: ObservableObject {
         prefetch()
     }
 
-    private func announce(_ item: ImageItem) {
-        guard NSWorkspace.shared.isVoiceOverEnabled, let position = playlist.position else { return }
+    private func announce(_ text: String) {
+        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
         NSAccessibility.post(
             element: NSApp as Any, notification: .announcementRequested,
-            userInfo: [.announcement: "\(item.name), \(position) of \(playlist.count)", .priority: NSAccessibilityPriorityLevel.high.rawValue])
+            userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 
     /// The window is closing or the app is quitting.
@@ -355,7 +385,7 @@ final class ViewerModel: ObservableObject {
         let path = item.url.path
         undoManager.registerUndo(withTarget: self) { model in
             MainActor.assumeIsolated {
-                guard model.select(path: path) else { return }
+                guard model.select(path: path, page: item.page) else { return }
                 model.rotateWhenLoaded(by: -quarterTurns)
             }
         }
@@ -373,12 +403,12 @@ final class ViewerModel: ObservableObject {
     func saveRotation(always: Bool = false) {
         guard always || Preferences.rotationPolicy == .save, canSaveRotation, let item = current else { return }
         let path = item.url.path
-        let remaining = turns - (saving[path]?.turns ?? 0)
+        let remaining = turns - (saving[path]?.turns[item.page] ?? 0)
         guard remaining % 4 != 0 else { return }
-        saving[path, default: (0, 0)].turns += remaining
+        saving[path, default: ([:], 0)].turns[item.page, default: 0] += remaining
         saving[path]!.writes += 1
         Self.fileQueue.async { [weak self] in
-            let result = Result { try RotationWriter.rotate(item.url, quarterTurns: remaining) }
+            let result = Result { try RotationWriter.rotate(item.url, page: item.page, quarterTurns: remaining) }
             let updated = try? FolderScanner.item(for: item.url)
             DispatchQueue.main.async { [weak self] in self?.finishSaving(result, item: item, updated: updated, turns: remaining) }
         }
@@ -389,13 +419,13 @@ final class ViewerModel: ObservableObject {
         guard var state = saving[path] else { return }
         state.writes -= 1
         if case .failure = result {
-            state.turns -= turns
+            state.turns[item.page, default: 0] -= turns
             banner = .notice("The rotation of “\(item.name)” could not be saved. The file was not changed.")
         }
         saving[path] = state.writes > 0 ? state : nil
-        guard state.writes == 0, state.turns != 0, let updated else { return }
+        guard state.writes == 0, state.turns.values.contains(where: { $0 != 0 }), let updated else { return }
         playlist.replace(updated)
-        if current?.url.path == path { refreshCurrent(savedTurns: state.turns) }
+        if current?.url.path == path { refreshCurrent(savedTurns: state.turns[page] ?? 0) }
     }
 
     var isSaving: Bool { !saving.isEmpty }
@@ -455,6 +485,8 @@ final class ViewerModel: ObservableObject {
         if isIndexing, playlist.count == 1 { return "" }
         return "\(position) of \(playlist.count)"
     }
+
+    var pageText: String { "Page \(page + 1) of \(pageCount)" }
 
     var dimensionsText: String {
         guard let image else { return "" }

@@ -69,7 +69,7 @@ extension ViewerWindowController {
         guard let item = model.current else { return }
         let entry = NSPasteboardItem()
         entry.setString(item.url.absoluteString, forType: .fileURL)
-        if model.image != nil, !model.isVideo { entry.setDataProvider(PictureProvider(url: item.url, turns: model.turns), forTypes: [.tiff]) }
+        if model.image != nil, !model.isVideo { entry.setDataProvider(PictureProvider(item: item, turns: model.turns), forTypes: [.tiff]) }
         pasteboard.clearContents()
         pasteboard.writeObjects([entry])
     }
@@ -121,19 +121,20 @@ extension ViewerWindowController {
     func save(_ item: ImageItem, as target: URL, turns: Int) {
         if ImageExporter.isSameFile(item.url, target) { return model.saveRotation(always: true) }
         do {
-            if try !ImageExporter.copy(item.url, to: target, quarterTurns: turns) {
+            if try !ImageExporter.copy(item.url, to: target, page: item.page, quarterTurns: turns) {
                 model.banner = .notice("The copy was saved without the rotation, because this kind of file can’t store one.")
             }
         } catch { show(error, "The copy could not be saved.") }
     }
 
     @objc func exportPicture(_ sender: Any?) {
-        guard let item = model.current, model.image != nil, !model.isVideo, let window else { return }
+        guard let item = model.current, let image = model.image, !model.isVideo, let window else { return }
         let turns = model.turns
         let options = ExportOptions()
         let panel = NSSavePanel()
         panel.directoryURL = item.url.deletingLastPathComponent()
-        panel.nameFieldStringValue = item.url.deletingPathExtension().lastPathComponent
+        let name = item.url.deletingPathExtension().lastPathComponent
+        panel.nameFieldStringValue = image.pageCount > 1 ? "\(name) page \(item.page + 1)" : name
         panel.isExtensionHidden = false
         options.onChange = { [weak panel] format in panel?.allowedContentTypes = UTType(format.typeIdentifier).map { [$0] } ?? [] }
         options.onChange?(options.format)
@@ -145,7 +146,7 @@ extension ViewerWindowController {
             let (format, quality) = (options.format, options.quality)
             DispatchQueue.global(qos: .userInitiated).async {
                 let result = Result {
-                    let full = try Pictures.decoder.decode(item.url, maxPixel: nil)
+                    let full = try Pictures.decoder.decode(item.url, page: item.page, maxPixel: nil)
                     try ImageExporter.export(full, metadataFrom: item.url, quarterTurns: turns, as: format, quality: quality, to: target)
                 }
                 DispatchQueue.main.async { if case .failure(let error) = result { self?.show(error, "The picture could not be exported.") } }
@@ -157,7 +158,7 @@ extension ViewerWindowController {
 
     @objc func printPicture(_ sender: Any?) {
         guard let item = model.current, let shown = model.image, !model.isVideo, let window else { return }
-        let source = ImageDecoder.canDecodeInFull(shown.pixelSize) ? (try? Pictures.decoder.decode(item.url, maxPixel: nil)) ?? shown : shown
+        let source = ImageDecoder.canDecodeInFull(shown.pixelSize) ? (try? Pictures.decoder.decode(item.url, page: item.page, maxPixel: nil)) ?? shown : shown
         guard let picture = ImageExporter.render(source.cgImage, quarterTurns: model.turns) else { return }
         let info = NSPrintInfo.shared.copy() as! NSPrintInfo
         info.orientation = picture.width > picture.height ? .landscape : .portrait
@@ -175,19 +176,19 @@ extension ViewerWindowController {
 
 /// Decodes the picture only when another app pastes it.
 private final class PictureProvider: NSObject, NSPasteboardItemDataProvider {
-    private let url: URL
+    private let item: ImageItem
     private let turns: Int
 
-    init(url: URL, turns: Int) {
-        self.url = url
+    init(item: ImageItem, turns: Int) {
+        self.item = item
         self.turns = turns
     }
 
-    func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
-        guard let image = try? Pictures.decoder.decode(url, maxPixel: 8192), let turned = ImageExporter.render(image.cgImage, quarterTurns: turns) else {
-            return
-        }
-        item.setData(NSBitmapImageRep(cgImage: turned).tiffRepresentation ?? Data(), forType: type)
+    func pasteboard(_ pasteboard: NSPasteboard?, item entry: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        guard let image = try? Pictures.decoder.decode(item.url, page: item.page, maxPixel: 8192),
+            let turned = ImageExporter.render(image.cgImage, quarterTurns: turns)
+        else { return }
+        entry.setData(NSBitmapImageRep(cgImage: turned).tiffRepresentation ?? Data(), forType: type)
     }
 }
 
