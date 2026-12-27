@@ -18,8 +18,12 @@ extension ImageDecoder {
         if scale < 1 { image = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale), highQualityDownsample: true) }
         let area = CGRect(x: image.extent.minX, y: image.extent.minY, width: image.extent.width.rounded(), height: image.extent.height.rounded())
         return Bitmap(brightWidth: Int(area.width), height: Int(area.height)) { surface, space in
-            // Without this, the edge pixels blend with the emptiness around the picture.
-            renderer.render(image.clampedToExtent(), to: unsafeBitCast(surface, to: IOSurfaceRef.self), bounds: area, colorSpace: space)
+            let destination = CIRenderDestination(ioSurface: surface)
+            destination.colorSpace = space
+            destination.isClamped = false
+            // Without clamping, the edge pixels blend with the emptiness around the picture.
+            let task = try? renderer.startTask(toRender: image.clampedToExtent(), from: area, to: destination, at: .zero)
+            return (try? task?.waitUntilCompleted()) != nil
         }
     }
 

@@ -34,7 +34,8 @@ final class HDRTests: XCTestCase {
                 let found = Fixtures.brightness(try ImageDecoder().decode(url, maxPixel: maxPixel).cgImage)
                 XCTAssertGreaterThan(found[0], 0.8, "\(format): \(found)")
                 XCTAssertLessThanOrEqual(found.max()!, 1.01, "\(format): \(found)")
-                XCTAssertEqual(found[2], 0.05, accuracy: 0.03, "\(format): dark parts stay dark: \(found)")
+                XCTAssertEqual(found[2], 0.05, accuracy: 0.03, "\(format), \(maxPixel ?? 0): dark parts stay dark: \(found)")
+                if format == .float { XCTAssertEqual(found[1], 1, accuracy: 0.01, "the same at every size") }
             }
         }
     }
@@ -121,6 +122,8 @@ final class HDRTests: XCTestCase {
     func testTheHEICPatchTouchesOnlyWhatItUnderstands() throws {
         guard let url = try fixtures.hdr("a.heic", .gainMapHEIC, orientation: 8) else { throw XCTSkip("needs macOS 15") }
         let data = try Data(contentsOf: url)
+        print("TEMPORARY layout: \(data.base64EncodedString())")
+        if let plain = try fixtures.hdr("p.heic", .gainMapHEIC, width: 1100, height: 800) { print("TEMPORARY tiles: \(try Data(contentsOf: plain).base64EncodedString())") }
         let turned = try XCTUnwrap(HEIFRotation.data(data, settingOrientation: Orientation(exif: 3)))
         XCTAssertEqual(turned.count, data.count, "this file has room for the change")
         XCTAssertLessThan(zip(data, turned).filter { $0 != $1 }.count, 12)

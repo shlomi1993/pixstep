@@ -140,6 +140,7 @@ struct OpenedImage {
     let storedSize: CGSize
     let orientation: Orientation
     let typeIdentifier: String
+    private let isFloat: Bool
 
     var longestSide: Int { storedSize == .zero ? 16384 : Int(max(storedSize.width, storedSize.height)) }
     var isAnimated: Bool { AnimationInfo.isAnimated(source) }
@@ -165,6 +166,7 @@ struct OpenedImage {
         let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue ?? 0
         let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue ?? 0
         storedSize = width > 0 && height > 0 ? CGSize(width: width, height: height) : .zero
+        isFloat = (properties[kCGImagePropertyIsFloat] as? NSNumber)?.boolValue ?? false
         orientation = Orientation(exif: (properties[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value)
     }
 
@@ -176,17 +178,18 @@ struct OpenedImage {
     /// Pixels are decoded only when part of it is drawn.
     /// - Parameter factor: 1, 2, 4 or 8, to leave out pixels.
     func lazyImage(factor: Int = 1) -> CGImage? {
-        var options = Self.standardRange
+        var options = standardRange
         options[kCGImageSourceShouldCache] = false
         if factor > 1 { options[kCGImageSourceSubsampleFactor] = factor }
         return CGImageSourceCreateImageAtIndex(source, index, options as CFDictionary)
     }
 
-    /// Highlights brighter than white are made darker with care. Without this they would all turn white.
-    private static let standardRange: [CFString: Any] = [kCGImageSourceDecodeRequest: kCGImageSourceDecodeToSDR]
+    /// Makes highlights brighter than white darker with care. Without this they would all turn white. ImageIO only does it to
+    /// reduced versions of floating point files, which would then look different from the whole picture.
+    private var standardRange: [CFString: Any] { isFloat ? [:] : [kCGImageSourceDecodeRequest: kCGImageSourceDecodeToSDR] }
 
     func thumbnail(maxPixel: Int, mode: CFString?) -> CGImage? {
-        var options = Self.standardRange
+        var options = standardRange
         options[kCGImageSourceThumbnailMaxPixelSize] = maxPixel
         options[kCGImageSourceCreateThumbnailWithTransform] = true
         options[kCGImageSourceShouldCacheImmediately] = true

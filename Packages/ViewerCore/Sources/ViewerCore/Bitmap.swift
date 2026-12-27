@@ -76,12 +76,15 @@ public struct Bitmap: @unchecked Sendable {
         self.init(surface, space: space, bitsPerComponent: 8, info: CGBitmapInfo(rawValue: alpha.rawValue | order))
     }
 
-    /// Lets the caller fill a bitmap whose values may go beyond 1, which is plain white. They are linear, 16-bit floating point,
-    /// red first, with premultiplied alpha.
-    init?(brightWidth width: Int, height: Int, fill: (IOSurface, CGColorSpace) -> Void) {
+    /// Lets the graphics processor fill a bitmap whose values may go beyond 1, which is plain white. They are linear, 16-bit
+    /// floating point, red first, with premultiplied alpha.
+    /// - Parameter fill: Returns false if it failed.
+    init?(brightWidth width: Int, height: Int, fill: (IOSurface, CGColorSpace) -> Bool) {
         let space = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3)!
-        guard let surface = Self.surface(width: width, height: height, bytesPerPixel: 8, format: 0x5247_6841) else { return nil }
-        fill(surface, space)
+        guard let surface = Self.surface(width: width, height: height, bytesPerPixel: 8, format: 0x5247_6841), fill(surface, space) else { return nil }
+        // Intel Macs can have graphics cards with memory of their own. This copies the result to where `cgImage` reads it.
+        surface.lock(options: .readOnly, seed: nil)
+        surface.unlock(options: .readOnly, seed: nil)
         let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue | CGBitmapInfo.byteOrder16Little.rawValue
         self.init(surface, space: space, bitsPerComponent: 16, info: CGBitmapInfo(rawValue: info))
     }
