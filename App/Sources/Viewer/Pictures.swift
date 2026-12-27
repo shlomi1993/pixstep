@@ -1,14 +1,17 @@
 import AppKit
 import ViewerCore
 
-/// The picture loader shared by all windows, so that they also share one memory limit.
+/// The loader for pictures and first frames of videos, shared by all windows, so that they also share one memory limit.
 enum Pictures {
     static let decoder = ImageDecoder(renderVector: renderSVG)
 
     static let loader = ImageLoader(
         // A stand-in is only worth it where decoding takes noticeably long.
-        preview: { item in item.size > 12_000_000 || SupportedTypes.isRAW(item.typeIdentifier) ? decoder.embeddedPreview(item.url) : nil },
-        decode: { item in try decoder.decode(item.url, maxPixel: displayPixels.withLock { $0 }) })
+        preview: { item in !item.isVideo && item.size > 12_000_000 || SupportedTypes.isRAW(item.typeIdentifier) ? decoder.embeddedPreview(item.url) : nil },
+        decode: { item in
+            let size = displayPixels.withLock { $0 }
+            return item.isVideo ? try VideoFile.firstFrame(item.url, maxPixel: size) : try decoder.decode(item.url, maxPixel: size)
+        })
 
     /// The longest side of the largest attached display. Pictures are decoded to about this size.
     private static let displayPixels = Locked<Int>(3456)

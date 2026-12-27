@@ -15,7 +15,7 @@ final class FolderScannerTests: XCTestCase {
         ["a.jpg", "b.JPEG", "c.PNG", "d.gif", "e.heic", "f.webp", "g.tif", "h.bmp", "i.ico", "j.cr2", "k.svg", "l.jfif"].forEach {
             fixtures.data($0, Data([1]))
         }
-        ["notes.txt", "movie.mov", "doc.pdf", "archive.zip", "noextension", "jpg"].forEach { fixtures.data($0, Data([1])) }
+        ["notes.txt", "song.mp3", "doc.pdf", "archive.zip", "noextension", "jpg"].forEach { fixtures.data($0, Data([1])) }
         XCTAssertEqual(try names(), ["a.jpg", "b.JPEG", "c.PNG", "d.gif", "e.heic", "f.webp", "g.tif", "h.bmp", "i.ico", "j.cr2", "k.svg", "l.jfif"])
     }
 

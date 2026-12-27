@@ -129,15 +129,18 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     private func handleKey(_ event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         let characters = event.charactersIgnoringModifiers ?? ""
+        // Also while the first frame is loading, which can take a moment on a slow drive.
+        let isVideo = model.showsPlayback
         switch (Int(event.keyCode), modifiers) {
         case (124, []), (121, []): goToNext(nil)
         case (123, []), (116, []): goToPrevious(nil)
-        case (49, []): goToNext(nil)
+        case (49, []):
+            if !isVideo { goToNext(nil) } else if !event.isARepeat { togglePlaying(nil) }
         case (49, .shift): goToPrevious(nil)
         case (115, []): goToFirst(nil)
         case (119, []): goToLast(nil)
-        case (126, []): _ = canvas.pan(x: 0, y: -80)
-        case (125, []): _ = canvas.pan(x: 0, y: 80)
+        case (126, []): if !canvas.pan(x: 0, y: -80), isVideo { volumeUp(nil) }
+        case (125, []): if !canvas.pan(x: 0, y: 80), isVideo { volumeDown(nil) }
         case (51, []), (117, []): deletePicture(nil)
         case (103, []): startSlideshow(nil)
         case (53, []): if window?.styleMask.contains(.fullScreen) == true { window?.toggleFullScreen(nil) }
@@ -145,6 +148,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
             switch (characters, modifiers) {
             case ("+", _) where !modifiers.contains(.command), ("=", []), ("=", .command): zoomIn(nil)
             case ("-", []): zoomOut(nil)
+            case ("m", []) where isVideo: toggleMuted(nil)
             case ("0", .control): zoomToFit(nil)
             case ("0", [.control, .option]): zoomToActualSize(nil)
             case (".", .control): rotateRight(nil)
@@ -172,6 +176,13 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     @objc func toggleKeepOnTop(_ sender: Any?) { window?.level = window?.level == .floating ? .normal : .floating }
     @objc func toggleInfo(_ sender: Any?) { InfoPanel.shared.toggle(model.current) }
 
+    @objc func togglePlaying(_ sender: Any?) { model.playback.togglePlaying() }
+    @objc func skipForward(_ sender: Any?) { model.playback.skip(by: 5) }
+    @objc func skipBack(_ sender: Any?) { model.playback.skip(by: -5) }
+    @objc func volumeUp(_ sender: Any?) { model.playback.setVolume(model.playback.volume + 0.1) }
+    @objc func volumeDown(_ sender: Any?) { model.playback.setVolume(model.playback.volume - 0.1) }
+    @objc func toggleMuted(_ sender: Any?) { model.playback.toggleMuted() }
+
     @objc func startSlideshow(_ sender: Any?) {
         (window?.screen ?? NSScreen.main).map { startSlideshow(in: $0.frame) }
     }
@@ -179,10 +190,12 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     func startSlideshow(in frame: NSRect) {
         guard slideshow == nil, model.playlist.count > 0 else { return }
         model.saveRotation()
+        model.isBehindSlideshow = true
         let show = SlideshowController(items: model.playlist.items, start: model.playlist.index ?? 0, frame: frame)
         show.onEnd = { [weak self] item in
             guard let self else { return }
             self.slideshow = nil
+            self.model.isBehindSlideshow = false
             if let item { self.model.select(path: item.url.path) }
             self.window?.makeKeyAndOrderFront(nil)
         }
@@ -212,6 +225,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case .sort(let order): model.sort(by: order)
         case .openWith(let app): open(with: app)
         case .allowFolder(let folder): askForFolder(folder)
+        case .playback(let action): action(model.playback)
         }
         window?.makeFirstResponder(canvas)
     }
@@ -223,7 +237,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
         panel.canChooseFiles = false
         panel.directoryURL = folder
         panel.prompt = "Allow"
-        panel.message = "Choose “\(folder.lastPathComponent)” to let Pixstep step through its pictures."
+        panel.message = "Choose “\(folder.lastPathComponent)” to let Pixstep step through its files."
         guard let window else { return }
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let chosen = panel.url, let self else { return }
@@ -236,6 +250,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         let hasFile = model.current != nil
         let hasImage = model.image != nil
+        let isVideo = model.isVideo
         switch item.action {
         case #selector(goToNext(_:)): return model.canGoNext
         case #selector(goToPrevious(_:)): return model.canGoPrevious
@@ -243,10 +258,19 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case #selector(zoomToFit(_:)): return hasImage && !model.viewport.isFit
         case #selector(zoomToActualSize(_:)): return hasImage && model.viewport.zoom != 1
         case #selector(zoomIn(_:)): return hasImage && model.viewport.zoom < Viewport.maximumZoom
-        case #selector(zoomOut(_:)): return hasImage && !model.viewport.isFit
-        case #selector(rotateLeft(_:)), #selector(rotateRight(_:)), #selector(exportPicture(_:)), #selector(printPicture(_:)): return hasImage
+        case #selector(zoomOut(_:)): return hasImage && model.viewport.zoom > model.viewport.minimumZoom
+        case #selector(rotateLeft(_:)), #selector(rotateRight(_:)): return hasImage
+        case #selector(exportPicture(_:)), #selector(printPicture(_:)): return hasImage && !isVideo
+        case #selector(setAsDesktopPicture(_:)): return hasFile && model.current?.isVideo == false
+        case #selector(togglePlaying(_:)):
+            item.title = model.playback.isPlaying ? "Pause" : "Play"
+            return isVideo
+        case #selector(skipForward(_:)), #selector(skipBack(_:)): return isVideo
+        case #selector(volumeUp(_:)), #selector(volumeDown(_:)): return isVideo && model.playback.hasSound
+        case #selector(toggleMuted(_:)):
+            item.state = model.playback.isMuted ? .on : .off
+            return isVideo && model.playback.hasSound
         case #selector(startSlideshow(_:)), #selector(saveAs(_:)), #selector(sharePicture(_:)), #selector(revealInFinder(_:)),
-            #selector(setAsDesktopPicture(_:)),
             #selector(deletePicture(_:)), #selector(copy(_:)), #selector(copyPath(_:)), #selector(openWith(_:)):
             return hasFile
         case #selector(sortByKey(_:)):

@@ -1,7 +1,8 @@
+import AVFoundation
 import AppKit
 import ViewerCore
 
-/// Draws one picture with Core Animation and handles zooming, panning and the mouse.
+/// Draws one picture or video with Core Animation and handles zooming, panning and the mouse.
 @MainActor
 final class CanvasView: NSView {
     /// What the canvas asks of its window.
@@ -26,6 +27,8 @@ final class CanvasView: NSView {
     private let baseLayer = CALayer()
     let tiles = TileLayer()
     private var player: AnimationPlayer?
+    /// Over the first frame, which shows until the video is ready.
+    private(set) var videoLayer: AVPlayerLayer?
     private var isDetailRequested = false
     private var swipe = Swipe()
     private var dragStart: NSPoint?
@@ -64,16 +67,18 @@ final class CanvasView: NSView {
         self.item = item
         self.turns = turns
         setAccessibilityLabel(item.name)
+        setAccessibilityRoleDescription(image.video == nil ? nil : "video")
         if !keepsAnimation { player = nil }
         isDetailRequested = false
         withoutAnimation {
             baseLayer.contents = image.bitmap.contents
+            removeVideo()
             tiles.clear()
             pictureLayer.isHidden = false
             if isSamePicture, !viewport.isFit {
                 viewport.setImageSize(sizeOnScreen)
             } else {
-                viewport = Viewport(imageSize: sizeOnScreen, viewSize: bounds.size)
+                viewport = Viewport(imageSize: sizeOnScreen, viewSize: bounds.size, enlarges: image.video != nil)
             }
             layOut()
         }
@@ -85,12 +90,34 @@ final class CanvasView: NSView {
         viewportDidChange()
     }
 
+    func show(_ video: AVPlayerLayer) {
+        withoutAnimation {
+            removeVideo()
+            videoLayer = video
+            pictureLayer.addSublayer(video)
+            layOut()
+        }
+    }
+
+    /// The same file under a new name.
+    func rename(_ item: ImageItem) {
+        self.item = item
+        setAccessibilityLabel(item.name)
+    }
+
+    private func removeVideo() {
+        videoLayer?.removeFromSuperlayer()
+        videoLayer = nil
+    }
+
     func clear() {
         player = nil
         image = nil
         item = nil
         setAccessibilityLabel("No picture")
+        setAccessibilityRoleDescription(nil)
         withoutAnimation {
+            removeVideo()
             pictureLayer.isHidden = true
             baseLayer.contents = nil
             tiles.clear()
@@ -203,6 +230,7 @@ final class CanvasView: NSView {
         let upright = CGRect(origin: .zero, size: uprightSize)
         pictureLayer.bounds = upright
         baseLayer.frame = upright
+        videoLayer?.frame = upright
         tiles.fill(upright)
         // Corners land on whole screen pixels, so that a picture at 100% is not blurred.
         let frame = viewport.imageFrame
@@ -219,7 +247,7 @@ final class CanvasView: NSView {
 
     /// Loads more pixels when the picture is zoomed further than the version on screen can show sharply.
     private func updateDetail() {
-        guard let image, let item, !image.isAnimated, image.resolution < 1 else { return }
+        guard let image, let item, !image.isAnimated, image.video == nil, image.resolution < 1 else { return }
         let scale = viewport.zoom * backingScale / pixelsPerPoint
         guard scale > image.resolution * 1.02 else {
             tiles.clear()

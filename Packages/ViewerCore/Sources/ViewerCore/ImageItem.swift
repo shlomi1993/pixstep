@@ -11,7 +11,7 @@ public struct FileID: Hashable, Sendable {
     }
 }
 
-/// One picture in a list, with the attributes needed to sort it and to notice that it changed.
+/// One picture or video in a list, with the attributes needed to sort it and to notice that it changed.
 public struct ImageItem: Hashable, Sendable, Identifiable {
     /// Changes whenever the file's contents may have changed. Used as the cache key.
     public struct Version: Hashable, Sendable {
@@ -32,6 +32,7 @@ public struct ImageItem: Hashable, Sendable, Identifiable {
     public let isDataless: Bool
 
     public var id: String { url.path }
+    public var isVideo: Bool { SupportedTypes.isVideo(typeIdentifier) }
     public var version: Version { Version(path: url.path, fileID: fileID, size: size, modified: modified) }
 
     public init(

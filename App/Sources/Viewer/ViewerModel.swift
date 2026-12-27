@@ -22,6 +22,7 @@ final class ViewerModel: ObservableObject {
     private static var lastID = 0
     let id: Int
     let undoManager = UndoManager()
+    let playback = Playback()
     weak var canvas: CanvasView?
 
     /// Called at once when another file becomes current, or the current one is renamed.
@@ -35,6 +36,10 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var sortOrder = PictureOrder()
     @Published private(set) var viewport = Viewport(imageSize: .zero, viewSize: .zero)
     @Published var banner: Banner?
+    /// Whether the window has the controls for playing. They appear with the first frame, or a moment before.
+    @Published private(set) var showsPlayback = false
+    /// Set during a slide show. A video that finishes loading behind it must not play.
+    var isBehindSlideshow = false { didSet { if isBehindSlideshow { playback.pause() } } }
     /// Quarter turns clockwise that are only on screen so far.
     @Published private(set) var turns = 0
 
@@ -56,6 +61,10 @@ final class ViewerModel: ObservableObject {
     init() {
         Self.lastID += 1
         id = Self.lastID
+        playback.onFailure = { [weak self] in
+            guard let self, let item = self.current else { return }
+            self.banner = .notice("“\(item.name)” can’t be played to the end. The file may be damaged.")
+        }
     }
 
     var current: ImageItem? { playlist.current }
@@ -63,6 +72,7 @@ final class ViewerModel: ObservableObject {
         if case .image(let image) = phase { return image }
         return nil
     }
+    var isVideo: Bool { image?.video != nil }
 
     // MARK: Opening
 
@@ -226,6 +236,8 @@ final class ViewerModel: ObservableObject {
     private func showCurrent() {
         request?.cancel()
         slowLoad?.cancel()
+        playback.close()
+        showsPlayback = current?.isVideo ?? false
         // Coming back to a picture whose rotation is still being written: show it the way it will be.
         turns = current.flatMap { saving[$0.url.path]?.turns } ?? 0
         if case .notice = banner { banner = nil }
@@ -235,8 +247,8 @@ final class ViewerModel: ObservableObject {
             Pictures.loader.prefetch([], owner: id)
             return
         }
-        if let entry = Pictures.loader.cached(item) {
-            show(entry.result, item: item)
+        if let image = Pictures.loader.cached(item) {
+            show(.success(image), item: item)
         } else {
             phase = .loading
             // The old picture stays for a moment, because most pictures arrive before a blank window would be noticed.
@@ -263,11 +275,16 @@ final class ViewerModel: ObservableObject {
     private func show(_ result: Result<DecodedImage, DecodeError>, item: ImageItem) {
         switch result {
         case .success(let image):
+            if showsPlayback != (image.video != nil) { showsPlayback.toggle() }
             // The canvas goes first, so that the zoom it reports belongs to the new picture.
             canvas?.display(image, item: item, turns: turns)
             phase = .image(image)
+            if let video = image.video {
+                playback.open(item, video, plays: Preferences.playsVideos && !isBehindSlideshow) { [weak self] in self?.canvas?.show($0) }
+            }
         case .failure(let error):
             canvas?.clear()
+            showsPlayback = false
             phase = .failed(error)
         }
     }
@@ -280,6 +297,11 @@ final class ViewerModel: ObservableObject {
     private func refreshCurrent(savedTurns: Int = 0) {
         // Our own save is still running and will do this itself.
         guard let item = current, saving[item.url.path] == nil else { return }
+        // A video that is renamed, or still being recorded, goes on playing. One that was replaced starts again.
+        if playback.isShowing(item) {
+            canvas?.rename(item)
+            return prefetch()
+        }
         request?.cancel()
         request = Pictures.loader.load(item) { [weak self] event in
             MainActor.assumeIsolated {
@@ -303,6 +325,7 @@ final class ViewerModel: ObservableObject {
         saveRotation()
         request?.cancel()
         slowLoad?.cancel()
+        playback.close()
         indexGeneration += 1
         watcher = nil
         Pictures.loader.prefetch([], owner: id)

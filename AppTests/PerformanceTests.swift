@@ -60,6 +60,26 @@ final class PerformanceTests: ViewerTestCase {
         XCTAssertLessThan(report("open a 12 MP photo and list 5,000 files", folder).median, Self.budget(1000))
     }
 
+    /// From Finder's request to the first frame, and until the video moves.
+    func testOpeningA4KVideo() {
+        let scene = Fixtures.scene(width: 3840, height: 2160)
+        var (frame, playing): ([Double], [Double]) = ([], [])
+        for index in 1...5 {
+            // A new file each time, because the first frame is remembered.
+            let url = fixtures.video("\(index).mp4", of: scene, seconds: 1)
+            let start = CACurrentMediaTime()
+            app.application(NSApp, open: [url])
+            let model = app.viewers.last!.model
+            waitUntil("the first frame is there") { model.isVideo }
+            frame.append((CACurrentMediaTime() - start) * 1000)
+            waitUntil("it plays") { model.playback.player.map { $0.currentTime().seconds > 0 } ?? false }
+            playing.append((CACurrentMediaTime() - start) * 1000)
+            app.viewers.last!.close()
+        }
+        XCTAssertLessThan(report("open a 4K video", frame).median, Self.budget(500))
+        XCTAssertLessThan(report("open a 4K video until it plays", playing).median, Self.budget(1000))
+    }
+
     /// The arrow key held down at the fastest macOS repeat rate, 30 per second.
     func testHoldingTheArrowKeyThroughFiveThousandPhotos() throws {
         try fixtures.many(5000, width: 4000, height: 3000, variants: 4)

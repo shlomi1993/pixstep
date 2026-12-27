@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import UniformTypeIdentifiers
 import ViewerCore
 
 @MainActor
@@ -105,8 +106,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.image, .folder]
-        panel.message = "Choose a picture, several pictures, or a folder."
+        panel.allowedContentTypes = [.image, .folder] + SupportedTypes.videoIdentifiers.compactMap { UTType($0) }
+        panel.message = "Choose pictures, videos or a folder."
         panel.begin { [weak self] response in
             if response == .OK { self?.open(panel.urls, in: viewer) }
         }

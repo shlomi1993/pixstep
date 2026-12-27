@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     CODE_SIGN_IDENTITY: "-"
     CODE_SIGN_STYLE: Manual
@@ -48,13 +48,13 @@ targets:
         NSHumanReadableCopyright: "Copyright © 2026 Shlomi Ben Shushan. MIT License."
         NSPrincipalClass: NSApplication
         # Shown by macOS when it asks for access to a protected folder.
-        NSDesktopFolderUsageDescription: Pixstep needs to see the other pictures on your desktop to step through them.
-        NSDocumentsFolderUsageDescription: Pixstep needs to see the other pictures in this folder to step through them.
-        NSDownloadsFolderUsageDescription: Pixstep needs to see the other pictures in this folder to step through them.
-        NSRemovableVolumesUsageDescription: Pixstep needs to see the other pictures on this drive to step through them.
-        NSNetworkVolumesUsageDescription: Pixstep needs to see the other pictures on this drive to step through them.
+        NSDesktopFolderUsageDescription: Pixstep needs to see the other pictures and videos on your desktop to step through them.
+        NSDocumentsFolderUsageDescription: Pixstep needs to see the other pictures and videos in this folder to step through them.
+        NSDownloadsFolderUsageDescription: Pixstep needs to see the other pictures and videos in this folder to step through them.
+        NSRemovableVolumesUsageDescription: Pixstep needs to see the other pictures and videos on this drive to step through them.
+        NSNetworkVolumesUsageDescription: Pixstep needs to see the other pictures and videos on this drive to step through them.
         CFBundleDocumentTypes:
-          # Alternate: installing Pixstep must not take pictures away from the user's current viewer.
+          # Alternate: installing Pixstep must not take files away from the user's current viewer.
           - CFBundleTypeName: Image
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
@@ -78,6 +78,21 @@ targets:
               - public.svg-image
               - public.camera-raw-image
               - public.image
+          # Only what macOS can play. Not .ts, because installing Pixstep would then offer it for TypeScript files.
+          - CFBundleTypeName: Video
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.mpeg-4
+              - com.apple.quicktime-movie
+              - com.apple.m4v-video
+              - public.avi
+              - public.mpeg
+              - public.mpeg-2-video
+              - public.3gpp
+              - public.3gpp2
+              - public.avchd-mpeg-2-transport-stream
+              - public.dv-movie
           - CFBundleTypeName: Folder
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate

@@ -18,6 +18,9 @@ enum Preferences {
         static let loop = "slideshowLoop"
         static let transition = "slideshowTransition"
         static let windowFrame = "viewerWindowFrame"
+        static let playsVideos = "playVideos"
+        static let volume = "videoVolume"
+        static let muted = "videoMuted"
     }
 
     enum Background: String, CaseIterable {
@@ -71,6 +74,7 @@ enum Preferences {
             Key.wraps: true, Key.reusesWindow: false, Key.quitsWithLastWindow: true, Key.background: Background.automatic.rawValue, Key.animates: true,
             Key.actualSize: ActualSizeUnit.screenPixel.rawValue, Key.wheel: WheelAction.zoom.rawValue, Key.rotation: RotationPolicy.ask.rawValue,
             Key.confirmsDelete: true, Key.speed: SlideshowSpeed.medium.rawValue, Key.shuffle: false, Key.loop: true, Key.transition: Transition.fade.rawValue,
+            Key.playsVideos: true, Key.volume: 1.0, Key.muted: false,
         ])
     }
 
@@ -107,6 +111,15 @@ enum Preferences {
     static var slideshowTransition: Transition {
         get { value(Key.transition) ?? .fade }
         set { defaults.set(newValue.rawValue, forKey: Key.transition) }
+    }
+    static var playsVideos: Bool { defaults.bool(forKey: Key.playsVideos) }
+    static var volume: Double {
+        get { min(max(defaults.object(forKey: Key.volume) as? Double ?? 1, 0), 1) }
+        set { defaults.set(newValue, forKey: Key.volume) }
+    }
+    static var isMuted: Bool {
+        get { defaults.bool(forKey: Key.muted) }
+        set { defaults.set(newValue, forKey: Key.muted) }
     }
     static var windowFrame: NSRect? {
         get { defaults.string(forKey: Key.windowFrame).map(NSRectFromString).flatMap { $0.width > 0 ? $0 : nil } }

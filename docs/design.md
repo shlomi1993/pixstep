@@ -38,6 +38,7 @@ flowchart LR
     Scanner[FolderScanner] --> Sort[SortEngine] --> List[Playlist]
     Watcher[FolderWatcher] --> Scanner
     Loader[ImageLoader] --> Decoder[ImageDecoder]
+    Loader --> Video[VideoFile]
     Loader --> Cache[ImageCache]
     Rotation[RotationWriter]
     Geometry[Viewport]
@@ -48,6 +49,8 @@ flowchart LR
     Model[ViewerModel] --> Canvas[CanvasView, AppKit]
     Model --> Bars[Command and control bars, SwiftUI]
     Model --> Show[Slideshow window]
+    Model --> Playback[Playback, AVPlayer]
+    Show --> Playback
   end
   Model --> List
   Model --> Loader
@@ -89,7 +92,10 @@ without one use the date modified. The order is remembered per folder, with a gl
 
 - **Size:** pictures are decoded to the size of the largest attached display, not in full.
 - **Memory:** the cache holds up to 1/32 of RAM, between 256 MB and 1 GB. The least recently used
-  picture goes first. Failures are cached too, so a corrupt file is not decoded over and over.
+  picture goes first.
+- **Failures** are cached for prefetching only, so a corrupt file is not decoded over and over. Going
+  to the file tries again: it may have been incomplete the first time. macOS reports a change only
+  when the writer closes the file, so there is no event to rely on while it is open.
 - **Shared memory:** pictures are decoded straight into an `IOSurface`, which the window server can
   read. Core Animation copies an ordinary `CGImage` on the main thread when it first appears. For a
   12-megapixel photo that took 41 ms and doubled the memory. Now it takes under 5 ms.
@@ -112,6 +118,32 @@ is all that is drawn. Panning and zooming only change a layer's transform.
   large as in apps that use points, so there is a setting for it.
 - **Best fit never enlarges.** Zoom goes from the fit size up to 1600%. Each picture starts at fit.
 - **Color:** bitmaps keep their embedded profile and Core Animation converts to the display.
+
+## Videos
+
+A video is one more item in the list. Everything about browsing, sorting, deleting and undo is shared
+with pictures, and only two things are new:
+
+1. **`VideoFile`** reads the first frame, the length and the details with AVFoundation. The first frame
+   goes through the same loader and cache as a picture, so stepping to a video is as fast.
+2. **`Playback`** owns an `AVPlayer` and hands the canvas a layer, which lies over the first frame.
+   Zooming, panning and turning move both.
+
+Decisions:
+
+- **A player is created 0.12 seconds after the video appears.** Holding → passes many videos, and
+  starting a player for each would waste time and make noise.
+- **A video plays when you reach it** and stops when you leave. A setting turns this off.
+- **One window plays at a time.** Starting a video pauses the one in another window.
+- **Only formats that macOS plays are listed**, as reported by `AVURLAsset.audiovisualTypes()`.
+  `.ts` and `.mts` are also TypeScript, so the scanner looks for the start of an MPEG packet in them.
+- **A video that changes while it plays** goes on if it is the same file, for example a recording that
+  grows or a file that was renamed. If another file took its place, that one starts from the beginning.
+- **An interrupted download** plays as far as it goes, and then a message says that the rest is missing.
+- **Volume and mute** are remembered and shared by all windows.
+- **In the slide show** a video fills the screen and stays until it ends, whatever the chosen speed.
+- **iCloud files that are not downloaded** load in a queue of their own. A video can take minutes to
+  arrive, and other files must not wait for it.
 
 ## Rotation
 
@@ -146,7 +178,9 @@ the picture, as in Windows, so turning four times writes nothing.
 
 - The control bar keeps the Windows 7 order, with a larger round slide show button in the center.
   Its glass look comes from `NSVisualEffectView` and original drawing. Icons are SF Symbols.
-- In full screen the picture fills the screen and both bars float over it, then fade after two
+- While a video is open, a strip above the control bar has play, position and volume. The picture
+  area gives up 32 points for it. It is separate from the control bar, which keeps its Windows 7 layout.
+- In full screen the picture fills the screen and the bars float over it, then fade after two
   seconds without mouse movement.
 - A window never resizes itself to a picture. It reopens at its last size and position.
 - Each opened file gets its own window, as in Windows 7. A setting reuses one window. Opening a
@@ -164,3 +198,4 @@ Each ends with a running, tested commit.
 5. Slide show, full screen, settings, menus, accessibility.
 6. Integration, UI and performance tests, CI.
 7. Icon, release script, README, parity report.
+8. Videos.

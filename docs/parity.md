@@ -1,7 +1,7 @@
 # Parity report
 
 How close Pixstep is to the Windows 7 photo viewer, where it differs, and why. Last checked on
-26 December 2026.
+27 December 2026.
 
 **How this was checked.** Pixstep's windows were photographed by [scripts/screenshots.sh](../scripts/screenshots.sh)
 and compared by eye with the [screenshot on Wikipedia][wp-shot], the best public picture of the
@@ -20,9 +20,9 @@ settings, in a folder the app has never seen.
 | ![Best fit in light mode](images/viewer-light.png) | ![Best fit in dark mode](images/viewer-dark.png) |
 | ![Actual size in light mode](images/zoomed-light.png) | ![Actual size in dark mode](images/zoomed-dark.png) |
 
-| Slide show, controls visible | Settings | A damaged file |
-|---|---|---|
-| ![Slide show](images/slideshow.png) | ![Settings](images/settings.png) | ![Message for a damaged file](images/error.png) |
+| Slide show, controls visible | Settings | A damaged file | A video |
+|---|---|---|---|
+| ![Slide show](images/slideshow.png) | ![Settings](images/settings.png) | ![Message for a damaged file](images/error.png) | ![A video with the playback bar](images/video.png) |
 
 | Part of the window | Windows 7 | Pixstep | Match |
 |---|---|---|---|
@@ -32,7 +32,7 @@ settings, in a folder the app has never seen.
 | Control bar | Pill: zoom, fit, previous, slide show, next, rotate left, rotate right, delete | The same eight controls in the same order | Same |
 | Slide show button | Large, round, glossy blue | Large, round, glossy blue, drawn from scratch | Same idea, original drawing |
 | Delete button | Red ✕ | Red ✕ | Same |
-| Position and size | Not shown | `12 of 25` at the left, dimensions and zoom at the right | Added, as the brief asks |
+| Position and size | Not shown | `12 of 26` at the left, dimensions and zoom at the right | Added, as the brief asks |
 
 ## Matches
 
@@ -53,6 +53,9 @@ settings, in a folder the app has never seen.
 
 | Topic | Windows 7 | Pixstep | Why |
 |---|---|---|---|
+| Videos | Not opened. Media Player was a separate program | In the same list as pictures, with a playback bar above the controls | Phones and cameras put both in one folder. The bar is hidden for pictures, so their window looks as before |
+| Space on a video | Not applicable | Plays and pauses. On a picture it still means next | Every player on the Mac works like that. The arrow keys always browse |
+| Size of a video | Not applicable | Fills the window, also if it has to be enlarged | Every player does. Pictures are still never enlarged |
 | EXIF orientation | Ignored | Honored | Phone pictures would lie on their side |
 | Animated GIF | First frame only | Plays | The old behavior was a limitation |
 | Rotating a JPEG | Sometimes re-compressed | Only the orientation tag changes | Never loses quality |
@@ -74,6 +77,9 @@ settings, in a folder the app has never seen.
 | F11 on every Mac | macOS uses F11 for Show Desktop unless you change that | ⇧⌘F, or fn+F11 where it is free |
 | Shift+Delete to delete permanently | Cannot be undone, and macOS apps do not do this | Delete, then empty the Trash |
 | JPEG XR (`.jxr`, `.wdp`) | Apple's decoders do not read it | None |
+| MKV, WebM, WMV and FLV videos | macOS has no decoder for them, and adding one means a large third-party library | They are left out of the list. Opened by name, a message explains why |
+| Printing or exporting a frame of a video, or using it as the desktop picture | Left out: these commands are about pictures | Pause and take a screenshot with ⇧⌘4 |
+| Saving a rotation of a video | The view turns, but the file is not changed | QuickTime Player can save it |
 | Pages of a TIFF file | Only the first page is shown | Preview |
 | HDR brightness | HDR pictures are shown in standard range | None |
 | Saving a rotation of GIF, BMP, WebP, AVIF and RAW | These cannot store it without re-encoding, or macOS cannot write it | The view turns, and a message says it was not saved. Export writes a turned copy |

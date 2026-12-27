@@ -21,6 +21,7 @@
 		3D41FFE06CE6EDEC8848B94D /* ViewerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 98795EA4AE15E4C96B398CDB /* ViewerCore */; };
 		3E24F749EA656037FF223956 /* ViewerWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D72F1BFC0567E4EC3CEF2D /* ViewerWindowController.swift */; };
 		40FEBE4382F1DA8AEB341EA2 /* Pictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135549A7BB990EA3FE872D2B /* Pictures.swift */; };
+		425B2C6AD0664DD5F38EC285 /* Playback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54514B7D21C6CFE09F253E01 /* Playback.swift */; };
 		47C62954B430B1C5E0F70E4C /* InfoPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF09599F0BB30FBEAE18E1E8 /* InfoPanel.swift */; };
 		5455273B1527E3B2114DCEF4 /* BrowsingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A1BFD2FA22511A6C5F92FA /* BrowsingTests.swift */; };
 		697BF80FA1DE14B80D599297 /* ViewerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1765EA46E723E22921B2F62 /* ViewerModel.swift */; };
@@ -30,6 +31,7 @@
 		9830B098CF32154DF8335AD5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F3267EF6005AD4933B504EB /* RootView.swift */; };
 		A1CC62D74050D74622293A3B /* ViewerCore in Frameworks */ = {isa = PBXBuildFile; productRef = CB2BF0C08A6B0A75328BE587 /* ViewerCore */; };
 		A561EBDE79FD77530C6BEFDB /* MainMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396A77F4081599200FC8535F /* MainMenu.swift */; };
+		A8EE9938DF0F5ED5E790EF7A /* VideoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A87FF9EB7031C3F5C29BBE1 /* VideoTests.swift */; };
 		AE1A4BDF0D2AADA95943939A /* PictureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F33516774C11CC157F13332F /* PictureTests.swift */; };
 		C5EC78D7EDBD7648FE52A875 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA16A00A7567537FCC7B75F1 /* Assets.xcassets */; };
 		CF5CFA1C3A638A7E28E24A4A /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1006F3A7FF7A975997FDE2E1 /* Preferences.swift */; };
@@ -67,8 +69,10 @@
 		304DB1AF0E717EB868EEA738 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		396A77F4081599200FC8535F /* MainMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenu.swift; sourceTree = "<group>"; };
 		39A5C12AA0EA2168B5F10DC3 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
+		54514B7D21C6CFE09F253E01 /* Playback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playback.swift; sourceTree = "<group>"; };
 		56C9BAFC683ECDEEDD58463D /* ViewerHarness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerHarness.swift; sourceTree = "<group>"; };
 		57B552F7B763CA810DA18BC1 /* ViewerCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ViewerCore; path = Packages/ViewerCore; sourceTree = SOURCE_ROOT; };
+		5A87FF9EB7031C3F5C29BBE1 /* VideoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoTests.swift; sourceTree = "<group>"; };
 		5D89ADB222130CA5187910CE /* SlideshowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlideshowTests.swift; sourceTree = "<group>"; };
 		6CEB9EC6ACDA38642C9FD8B1 /* TileLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileLayer.swift; sourceTree = "<group>"; };
 		7A4DA1266B9DD169F68D5F84 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -208,6 +212,7 @@
 				BCC51C789EABA5FC3089C79D /* AnimationPlayer.swift */,
 				2FC4F82BD5F3A04BDA268D5C /* CanvasView.swift */,
 				135549A7BB990EA3FE872D2B /* Pictures.swift */,
+				54514B7D21C6CFE09F253E01 /* Playback.swift */,
 				8F3267EF6005AD4933B504EB /* RootView.swift */,
 				6CEB9EC6ACDA38642C9FD8B1 /* TileLayer.swift */,
 				A1765EA46E723E22921B2F62 /* ViewerModel.swift */,
@@ -225,6 +230,7 @@
 				F33516774C11CC157F13332F /* PictureTests.swift */,
 				00A6E5CE3EBCA1A107E5898F /* ScreenshotTests.swift */,
 				5D89ADB222130CA5187910CE /* SlideshowTests.swift */,
+				5A87FF9EB7031C3F5C29BBE1 /* VideoTests.swift */,
 				56C9BAFC683ECDEEDD58463D /* ViewerHarness.swift */,
 			);
 			path = AppTests;
@@ -376,6 +382,7 @@
 				47C62954B430B1C5E0F70E4C /* InfoPanel.swift in Sources */,
 				A561EBDE79FD77530C6BEFDB /* MainMenu.swift in Sources */,
 				40FEBE4382F1DA8AEB341EA2 /* Pictures.swift in Sources */,
+				425B2C6AD0664DD5F38EC285 /* Playback.swift in Sources */,
 				CF5CFA1C3A638A7E28E24A4A /* Preferences.swift in Sources */,
 				9830B098CF32154DF8335AD5 /* RootView.swift in Sources */,
 				1F14D80EEF2A272287E7367C /* SettingsWindow.swift in Sources */,
@@ -398,6 +405,7 @@
 				AE1A4BDF0D2AADA95943939A /* PictureTests.swift in Sources */,
 				20EBE9B3C9F5A7627D9EF422 /* ScreenshotTests.swift in Sources */,
 				0D451A014530DE0FD84B5ABE /* SlideshowTests.swift in Sources */,
+				A8EE9938DF0F5ED5E790EF7A /* VideoTests.swift in Sources */,
 				E54F3E57305FDB794976FD08 /* ViewerHarness.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -462,7 +470,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
@@ -485,7 +493,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -622,7 +630,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
@@ -639,7 +647,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = NO;

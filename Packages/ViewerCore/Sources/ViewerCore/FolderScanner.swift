@@ -16,9 +16,9 @@ public enum FileAccessError: Error, Equatable {
     }
 }
 
-/// Lists the pictures in a folder.
+/// Lists the pictures and videos in a folder.
 public enum FolderScanner {
-    /// The pictures directly inside a folder, in no particular order. Skips hidden files, subfolders and
+    /// The pictures and videos directly inside a folder, in no particular order. Skips hidden files, subfolders and
     /// packages. Follows links to files, and skips links that lead nowhere.
     public static func scan(_ folder: URL) throws -> [ImageItem] {
         guard let stream = opendir(folder.path) else { throw FileAccessError(errno: errno) }
@@ -30,13 +30,13 @@ public enum FolderScanner {
                 if errno != 0 { throw FileAccessError(errno: errno) }
                 break
             }
-            // Cheap checks first: most entries that are not pictures are rejected without touching the disk.
+            // Cheap checks first: most other entries are rejected without touching the disk.
             if entry.pointee.d_type == DT_DIR { continue }
             let length = Int(entry.pointee.d_namlen)
             let name = withUnsafeBytes(of: &entry.pointee.d_name) { String(decoding: $0.prefix(length), as: UTF8.self) }
             guard !name.hasPrefix("."), let type = SupportedTypes.identifier(forExtension: (name as NSString).pathExtension) else { continue }
             let url = folder.appendingPathComponent(name, isDirectory: false)
-            guard let item = try? makeItem(url, type: type, allowHidden: false) else { continue }
+            guard let item = try? makeItem(url, type: type, isExplicit: false) else { continue }
             items.append(item)
         }
         return items
@@ -45,8 +45,9 @@ public enum FolderScanner {
     /// The item for one file the user asked for by name. Unlike `scan`, accepts hidden files and any extension,
     /// because an explicit request should be tried rather than ignored.
     public static func item(for url: URL) throws -> ImageItem {
-        let type = SupportedTypes.identifier(forExtension: url.pathExtension) ?? "public.data"
-        guard let item = try makeItem(url, type: type, allowHidden: true) else { throw FileAccessError.notFound }
+        let name = url.pathExtension
+        let type = SupportedTypes.identifier(forExtension: name) ?? SupportedTypes.unplayableVideo(forExtension: name) ?? "public.data"
+        guard let item = try makeItem(url, type: type, isExplicit: true) else { throw FileAccessError.notFound }
         return item
     }
 
@@ -71,17 +72,30 @@ public enum FolderScanner {
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 
-    private static func makeItem(_ url: URL, type: String, allowHidden: Bool) throws -> ImageItem? {
+    private static func makeItem(_ url: URL, type: String, isExplicit: Bool) throws -> ImageItem? {
         var link = stat()
         guard lstat(url.path, &link) == 0 else { throw FileAccessError(errno: errno) }
-        if !allowHidden, link.st_flags & UInt32(UF_HIDDEN) != 0 { return nil }
+        if !isExplicit, link.st_flags & UInt32(UF_HIDDEN) != 0 { return nil }
         var info = link
         if link.st_mode & S_IFMT == S_IFLNK, stat(url.path, &info) != 0 { throw FileAccessError(errno: errno) }
         guard info.st_mode & S_IFMT == S_IFREG else { return nil }
+        let isDataless = info.st_flags & UInt32(SF_DATALESS) != 0
+        var type = type
+        if SupportedTypes.transportStreams.contains(type), !(isDataless ? isExplicit : isTransportStream(url)) {
+            guard isExplicit else { return nil }
+            type = "public.data"
+        }
         return ImageItem(
             url: url, fileID: FileID(device: info.st_dev, inode: info.st_ino), size: info.st_size,
             modified: Date(info.st_mtimespec), created: Date(info.st_birthtimespec), typeIdentifier: type,
-            isDataless: info.st_flags & UInt32(SF_DATALESS) != 0)
+            isDataless: isDataless)
+    }
+
+    /// Tells videos from TypeScript files, which use the same extensions. A stream is made of packets of 188 bytes that
+    /// each begin with a G, in cameras with a 4-byte time before it.
+    private static func isTransportStream(_ url: URL) -> Bool {
+        guard let file = try? FileHandle(forReadingFrom: url), let start = try? file.read(upToCount: 197), start.count == 197 else { return false }
+        return start[0] == 0x47 && start[188] == 0x47 || start[4] == 0x47 && start[196] == 0x47
     }
 }
 

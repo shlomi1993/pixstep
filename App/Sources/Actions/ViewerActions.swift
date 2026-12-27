@@ -64,12 +64,12 @@ extension ViewerWindowController {
 
     // MARK: Copy
 
-    /// Copies the picture and the file, so that it can be pasted into a document or into Finder.
+    /// Copies the picture and the file, so that it can be pasted into a document or into Finder. Of a video, only the file.
     @objc func copy(_ sender: Any?) {
         guard let item = model.current else { return }
         let entry = NSPasteboardItem()
         entry.setString(item.url.absoluteString, forType: .fileURL)
-        if model.image != nil { entry.setDataProvider(PictureProvider(url: item.url, turns: model.turns), forTypes: [.tiff]) }
+        if model.image != nil, !model.isVideo { entry.setDataProvider(PictureProvider(url: item.url, turns: model.turns), forTypes: [.tiff]) }
         pasteboard.clearContents()
         pasteboard.writeObjects([entry])
     }
@@ -128,7 +128,7 @@ extension ViewerWindowController {
     }
 
     @objc func exportPicture(_ sender: Any?) {
-        guard let item = model.current, model.image != nil, let window else { return }
+        guard let item = model.current, model.image != nil, !model.isVideo, let window else { return }
         let turns = model.turns
         let options = ExportOptions()
         let panel = NSSavePanel()
@@ -156,7 +156,7 @@ extension ViewerWindowController {
     // MARK: Print
 
     @objc func printPicture(_ sender: Any?) {
-        guard let item = model.current, let shown = model.image, let window else { return }
+        guard let item = model.current, let shown = model.image, !model.isVideo, let window else { return }
         let source = ImageDecoder.canDecodeInFull(shown.pixelSize) ? (try? Pictures.decoder.decode(item.url, maxPixel: nil)) ?? shown : shown
         guard let picture = ImageExporter.render(source.cgImage, quarterTurns: model.turns) else { return }
         let info = NSPrintInfo.shared.copy() as! NSPrintInfo

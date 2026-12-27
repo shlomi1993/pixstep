@@ -78,6 +78,7 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
 
     func togglePlaying() {
         isPlaying.toggle()
+        if let video = stage.playback { isPlaying ? video.play() : video.pause() }
         if isPlaying { schedule() } else { timer?.invalidate() }
     }
 
@@ -92,7 +93,10 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
                 case .success(let image):
                     self.failuresInARow = 0
                     self.stage.show(
-                        image, item: item, transition: Preferences.slideshowTransition, forward: forward, seconds: Preferences.slideshowSpeed.seconds)
+                        image, item: item, transition: Preferences.slideshowTransition, forward: forward, seconds: Preferences.slideshowSpeed.seconds,
+                        plays: self.isPlaying)
+                    self.stage.playback?.onEnd = { [weak self] in self?.videoEnded() }
+                    self.stage.playback?.onFailure = { [weak self] in self?.videoFailed() }
                     self.schedule()
                 case .failure:
                     // Skip it. If nothing can be displayed, stop instead of searching forever.
@@ -109,9 +113,19 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
         }
     }
 
+    private func videoEnded() { if isPlaying, !hasEnded { next() } }
+
+    /// Its first frame could be read, so that stays on screen like a picture.
+    private func videoFailed() {
+        guard !hasEnded else { return }
+        stage.stopVideo()
+        schedule()
+    }
+
+    /// Pictures stay for the chosen time. Videos play to their end.
     private func schedule() {
         timer?.invalidate()
-        guard isPlaying else { return }
+        guard isPlaying, stage.playback == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: Preferences.slideshowSpeed.seconds, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.next() }
         }
@@ -170,6 +184,7 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
         case 124, 121: next()
         case 123, 116: previous()
         case 49: togglePlaying()
+        case 46: stage.playback?.toggleMuted()
         default: return false
         }
         return true
@@ -218,7 +233,7 @@ private final class SlideshowWindow: NSWindow {
     }
 }
 
-/// Two layers that take turns showing pictures.
+/// Two layers that take turns showing pictures and videos.
 @MainActor
 private final class SlideStage: NSView {
     var onMouseMoved: () -> Void = {}
@@ -227,6 +242,8 @@ private final class SlideStage: NSView {
     private var front = CALayer()
     private var back = CALayer()
     private var player: AnimationPlayer?
+    /// Set while a video is on screen.
+    private(set) var playback: Playback?
     private var controls: NSView?
 
     override init(frame: NSRect) {
@@ -279,11 +296,15 @@ private final class SlideStage: NSView {
         return controls.frame.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil))
     }
 
-    func show(_ image: DecodedImage, item: ImageItem, transition: Preferences.Transition, forward: Bool, seconds: TimeInterval) {
+    func show(
+        _ image: DecodedImage, item: ImageItem, transition: Preferences.Transition, forward: Bool, seconds: TimeInterval, plays: Bool
+    ) {
         setAccessibilityLabel(item.name)
         player = nil
-        // Fit the screen, but do not blow small pictures up beyond one pixel per point.
-        let scale = min(1, bounds.width / image.pixelSize.width, bounds.height / image.pixelSize.height)
+        // Its last frame stays on the old slide during the transition.
+        stopVideo()
+        // Fit the screen, but do not blow small pictures up beyond one pixel per point. Videos fill it.
+        let scale = min(image.video == nil ? 1 : .infinity, bounds.width / image.pixelSize.width, bounds.height / image.pixelSize.height)
         let size = CGSize(width: image.pixelSize.width * scale, height: image.pixelSize.height * scale)
         let isFirst = front.contents == nil
         swap(&front, &back)
@@ -291,6 +312,7 @@ private final class SlideStage: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         front.removeAllAnimations()
+        front.sublayers?.forEach { $0.removeFromSuperlayer() }
         front.contents = image.bitmap.contents
         front.bounds = CGRect(origin: .zero, size: size)
         front.position = CGPoint(x: bounds.midX, y: bounds.midY)
@@ -314,9 +336,20 @@ private final class SlideStage: NSView {
                 animate(back, "opacity", from: 1, to: 0, duration)
             }
         }
-        if transition == .drift { animate(front, "transform.scale", from: 1, to: 1.06, seconds + 1, timing: .linear) }
+        if transition == .drift, image.video == nil { animate(front, "transform.scale", from: 1, to: 1.06, seconds + 1, timing: .linear) }
+        let slide = front
+        if let video = image.video {
+            let playback = Playback()
+            playback.open(item, video, plays: plays) { layer in
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                layer.frame = slide.bounds
+                slide.addSublayer(layer)
+                CATransaction.commit()
+            }
+            self.playback = playback
+        }
         if image.isAnimated {
-            let slide = front
             player = AnimationPlayer(url: item.url) { frame in
                 CATransaction.begin()
                 CATransaction.setDisableActions(true)
@@ -326,7 +359,15 @@ private final class SlideStage: NSView {
         }
     }
 
-    func stop() { player = nil }
+    func stop() {
+        player = nil
+        stopVideo()
+    }
+
+    func stopVideo() {
+        playback?.close()
+        playback = nil
+    }
 
     private func animate(
         _ slide: CALayer, _ key: String, from: CGFloat, to: CGFloat, _ duration: TimeInterval, timing: CAMediaTimingFunctionName = .easeInEaseOut

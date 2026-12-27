@@ -5,8 +5,8 @@
 <h1 align="center">Pixstep</h1>
 
 <p align="center">
-  <b>Double-click one picture. Step through the whole folder.</b><br>
-  A small, fast, native Mac image viewer in the spirit of the classic Windows 7 one.
+  <b>Double-click one picture or video. Step through the whole folder.</b><br>
+  A small, fast, native Mac viewer in the spirit of the classic Windows 7 one.
 </p>
 
 <p align="center">
@@ -26,22 +26,24 @@
 
 <table>
   <tr>
-    <td width="50%" align="center"><img src="docs/images/viewer-light.png" alt="Pixstep in light mode showing picture 12 of 25, with the command bar above and the control bar below"><br><sub>Light mode</sub></td>
+    <td width="50%" align="center"><img src="docs/images/viewer-light.png" alt="Pixstep in light mode showing picture 12 of 26, with the command bar above and the control bar below"><br><sub>Light mode</sub></td>
     <td width="50%" align="center"><img src="docs/images/viewer-dark.png" alt="The same picture in dark mode"><br><sub>Dark mode</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><img src="docs/images/slideshow.png" alt="The slide show with its controls visible"><br><sub>Slide show</sub></td>
-    <td width="50%" align="center"><img src="docs/images/zoomed-light.png" alt="A picture at actual size"><br><sub>Actual size</sub></td>
+    <td width="50%" align="center"><img src="docs/images/video.png" alt="A video, with play, position and volume above the control bar"><br><sub>Video</sub></td>
   </tr>
 </table>
 
-Preview opens the picture you double-clicked and stops there. Pixstep also reads the folder around
+Preview and QuickTime Player open the file you double-clicked and stop there. Pixstep also reads the folder around
 it, so <kbd>←</kbd> and <kbd>→</kbd> take you to its neighbors. No import, no library, no setup.
 
 ## Features
 
 - **Browse a folder from one file.** Arrow keys or buttons, wrapping at the ends. Open several files
   together to browse only those.
+- **Pictures and videos together.** A video plays when you reach it and stops when you move on. Play,
+  position and volume sit right below it.
 - **The order you expect.** `img2` comes before `img10`, as in Finder. Sort by name, dates, date
   taken, size or kind; each folder remembers its own order.
 - **Always up to date.** Files added, renamed or deleted elsewhere appear at once, without moving the
@@ -52,13 +54,16 @@ it, so <kbd>←</kbd> and <kbd>→</kbd> take you to its neighbors. No import, n
 - **Rotate without loss.** Only the orientation stored in the file changes. See
   [What rotating does to your files](#what-rotating-does-to-your-files).
 - **Delete to the Trash**, with undo.
-- **Slide show** with three speeds, shuffle, loop and transitions.
+- **Slide show** with three speeds, shuffle, loop and transitions. Videos play to their end.
 - **The rest of the basics**: copy, print, share, export with format and quality, save as, open with,
   set as desktop picture, reveal in Finder, camera details, full screen, keep on top.
 - **Private.** No network code, accounts or analytics.
 
-**Formats:** JPEG, PNG, GIF (animated), BMP, TIFF, HEIC, WebP, AVIF, JPEG XL, JPEG 2000, ICO, ICNS,
+**Pictures:** JPEG, PNG, GIF (animated), BMP, TIFF, HEIC, WebP, AVIF, JPEG XL, JPEG 2000, ICO, ICNS,
 PSD, TGA, OpenEXR, SVG and camera RAW files that macOS supports.
+
+**Videos:** MP4, MOV, M4V, AVI, MPEG, 3GP, DV and AVCHD (MTS, M2TS), if macOS can play what is inside.
+Not MKV, WebM, WMV or FLV.
 
 ## Download
 
@@ -89,16 +94,17 @@ scripts/build-release.sh
 open dist
 ```
 
-This makes `dist/Pixstep-1.0.0.zip`. Unpack it and move Pixstep to Applications. Add `--dmg` to also
+This makes `dist/Pixstep-1.1.0.zip`. Unpack it and move Pixstep to Applications. Add `--dmg` to also
 get a disk image. An app you built yourself opens without a warning. To work on the code, open
 `Pixstep.xcodeproj` in Xcode and press ⌘R.
 
 ## Make it the default viewer
 
-In Pixstep, choose **Pixstep > Settings > General > Make Default…** and confirm for each picture type.
+In Pixstep, choose **Pixstep > Settings > General**. **Make Default…** is there twice, for pictures and for
+videos. macOS may ask you to confirm each file type.
 
 For one type only: select a file in Finder, press ⌘I, choose Pixstep under **Open with**, and click
-**Change All…**. The same steps with Preview switch back. Installing Pixstep changes nothing by itself.
+**Change All…**. The same steps with Preview or QuickTime Player switch back. Installing Pixstep changes nothing by itself.
 
 From Terminal: `open -a Pixstep picture.jpg`, or `open -a Pixstep ~/Pictures/Holiday`.
 
@@ -106,18 +112,25 @@ From Terminal: `open -a Pixstep picture.jpg`, or `open -a Pixstep ~/Pictures/Hol
 
 | Browse | |
 |---|---|
-| <kbd>→</kbd> <kbd>Page Down</kbd> <kbd>Space</kbd> | Next |
+| <kbd>→</kbd> <kbd>Page Down</kbd> <kbd>Space</kbd> | Next. In a video, <kbd>Space</kbd> plays and pauses |
 | <kbd>←</kbd> <kbd>Page Up</kbd> <kbd>⇧ Space</kbd> | Previous |
 | <kbd>Home</kbd> <kbd>End</kbd> | First, last |
 | <kbd>⌫</kbd> or <kbd>⌘ ⌫</kbd> | Move to Trash |
 | <kbd>⌘ Z</kbd> <kbd>⇧ ⌘ Z</kbd> | Undo, redo a deletion or rotation |
+
+| Video | |
+|---|---|
+| <kbd>Space</kbd> | Play, pause |
+| <kbd>⌥ →</kbd> <kbd>⌥ ←</kbd> | 5 seconds forward, back |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Volume, unless the video is zoomed in |
+| <kbd>M</kbd> | Mute |
 
 | View | |
 |---|---|
 | <kbd>⌘ +</kbd> <kbd>⌘ −</kbd> | Zoom in, out (also <kbd>+</kbd> <kbd>−</kbd>, the wheel, or ⌘-scroll) |
 | <kbd>⌘ 0</kbd> | Actual size (also double-click) |
 | <kbd>⌘ 9</kbd> | Best fit (also <kbd>⌃ 0</kbd>) |
-| <kbd>↑</kbd> <kbd>↓</kbd> or drag | Move around a zoomed picture |
+| <kbd>↑</kbd> <kbd>↓</kbd> or drag | Move around a zoomed picture or video |
 | <kbd>⌘ R</kbd> <kbd>⌘ L</kbd> | Rotate right, left (also <kbd>⌃ .</kbd> <kbd>⌃ ,</kbd>) |
 | <kbd>⌃ ⌘ F</kbd> | Full screen |
 | <kbd>⌥ ⌘ T</kbd> | Keep on top |
@@ -125,7 +138,7 @@ From Terminal: `open -a Pixstep picture.jpg`, or `open -a Pixstep ~/Pictures/Hol
 | File | |
 |---|---|
 | <kbd>⌘ O</kbd> <kbd>⌘ W</kbd> | Open, close |
-| <kbd>⌘ C</kbd> <kbd>⌥ ⌘ C</kbd> | Copy the picture and file, copy the path |
+| <kbd>⌘ C</kbd> <kbd>⌥ ⌘ C</kbd> | Copy the picture and file (of a video, the file), copy the path |
 | <kbd>⌘ I</kbd> <kbd>⌘ P</kbd> | Get info, print |
 | <kbd>⇧ ⌘ S</kbd> <kbd>⇧ ⌘ E</kbd> | Save as, export |
 | <kbd>⇧ ⌘ R</kbd> | Reveal in Finder |
@@ -168,6 +181,8 @@ Measured on a 16-inch MacBook Pro (M2 Pro, 16 GB) with 12-megapixel JPEGs:
 | Show the next picture (goal: under 50 ms) | 5 ms | 12 ms |
 | Open a picture from Finder's request to the screen | 99 ms | 107 ms |
 | The same, with a folder of 5,000 pictures fully listed | 134 ms | 155 ms |
+| Show the first frame of a 4K video | 115 ms | 203 ms |
+| Open a 4K video until it plays | 266 ms | 415 ms |
 | Work per picture while holding → at 30 per second | 5 ms | 15 ms |
 | Memory after stepping through 480 pictures | 540 MB | |
 | Memory for a 20,000 × 20,000 picture at actual size | 350 MB | |
@@ -182,6 +197,7 @@ that is already open.
 - Finder does not tell apps how a folder is currently sorted, so Pixstep starts with name order.
 - TIFF files with several pages show only the first.
 - HDR pictures appear in standard brightness.
+- Turning a video only turns the view. Printing, exporting and Set as Desktop Picture work with pictures only.
 - Export writes 8 bits per color channel. Save As copies the file unchanged.
 - After you update a build that is not signed with a Developer ID, macOS may ask for folder access
   again.
@@ -205,7 +221,7 @@ asks for your password before it lets UI tests control the Mac.
 | Folder | Contents |
 |---|---|
 | `Packages/ViewerCore` | Folder reading, sorting, decoding, caching, zoom math and rotation. No user interface |
-| `App` | The app: AppKit windows and picture view, SwiftUI bars and settings |
+| `App` | The app: AppKit windows and picture view, video playback, SwiftUI bars and settings |
 | `AppTests`, `AppUITests` | Tests with real windows, and tests that click and type |
 | `docs` | [Research](docs/research.md), [design](docs/design.md), the [parity report](docs/parity.md) and the [original prompt](docs/prompt.md) |
 
@@ -219,9 +235,9 @@ an Apple Developer account:
 xcrun notarytool store-credentials pixstep --apple-id YOU@EXAMPLE.COM --team-id TEAMID
 
 IDENTITY="Developer ID Application: Your Name (TEAMID)" scripts/build-release.sh
-xcrun notarytool submit dist/Pixstep-1.0.0.zip --keychain-profile pixstep --wait
+xcrun notarytool submit dist/Pixstep-1.1.0.zip --keychain-profile pixstep --wait
 xcrun stapler staple .dist/DerivedData/Build/Products/Release/Pixstep.app
-ditto -c -k --keepParent .dist/DerivedData/Build/Products/Release/Pixstep.app dist/Pixstep-1.0.0.zip
+ditto -c -k --keepParent .dist/DerivedData/Build/Products/Release/Pixstep.app dist/Pixstep-1.1.0.zip
 ```
 
 ## License

@@ -21,6 +21,7 @@ final class ScreenshotTests: ViewerTestCase {
                 Fixtures.scene(width: isTall ? 3024 : 4032, height: isTall ? 4032 : 3024, seed: index + 40), "beach \(index).jpg", taken: "2024:07:31 18:05:09")
         }
         fixtures.corrupt("beach 25.jpg")
+        fixtures.video("beach 26.mp4", of: Fixtures.scene(width: 1920, height: 1080, seed: 45), seconds: 42, framesPerSecond: 5, sound: true)
     }
 
     override func tearDown() async throws {
@@ -47,6 +48,7 @@ final class ScreenshotTests: ViewerTestCase {
             _ = canvas.pan(x: 260, y: -120)
             try photograph(viewer.window!, "zoomed-\(name)")
             press(Self.end)
+            press(Self.left)
             settle()
             if name == "light" { try photograph(viewer.window!, "error") }
             viewer.close()
@@ -57,6 +59,14 @@ final class ScreenshotTests: ViewerTestCase {
         let settings = try XCTUnwrap(NSApp.windows.first { $0.accessibilityIdentifier() == "settings" })
         try photograph(settings, "settings")
         settings.close()
+
+        set(false, Preferences.Key.playsVideos)
+        open(fixtures.url("beach 26.mp4"), size: size)
+        waitUntil("the player is ready") { self.model.playback.player != nil }
+        model.playback.seek(to: 15.2)
+        try photograph(viewer.window!, "video")
+        viewer.close()
+        open(fixtures.url("beach 11.jpg"), size: size)
 
         viewer.startSlideshow(in: NSRect(x: 60, y: 60, width: 1000, height: 625))
         let show = NSApp.windows.first { $0.accessibilityIdentifier() == "slideshow" && $0.isVisible }!
