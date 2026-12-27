@@ -314,7 +314,39 @@ final class ActionUITests: UITestCase {
         attachScreenshot("settings")
     }
 
-    /// Finds controls without a label, low contrast and similar problems.
+    func testVideo() {
+        fixtures.small("a.jpg")
+        fixtures.video("b.mp4", of: Fixtures.scene(width: 1280, height: 720), seconds: 60, framesPerSecond: 5, sound: true)
+        launch(fixtures.url("a.jpg"))
+        expect("a.jpg", "1 of 2")
+        XCTAssertFalse(button("playback.play").exists)
+        app.typeKey(.rightArrow, modifierFlags: [])
+        expect("b.mp4", "2 of 2")
+        func time() -> String { window.staticTexts["playback.time"].value as? String ?? "" }
+        func seconds() -> Int { Int(time().suffix(2)) ?? 0 }
+        wait("it plays by itself", timeout: 20) { seconds() >= 1 }
+        app.typeKey(.space, modifierFlags: [])
+        wait("Space pauses") { self.button("playback.play").label == "Play" }
+        let slider = window.sliders["playback.position"]
+        let middle = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).click(forDuration: 0.1, thenDragTo: middle)
+        wait("the slider moves the video") { (28...32).contains(seconds()) }
+        let dropped = seconds()
+        button("playback.play").click()
+        wait("it goes on from there", timeout: 20) { seconds() > dropped }
+        attachScreenshot("video")
+        let before = window.frame
+        app.typeKey("f", modifierFlags: [.command, .control])
+        wait("full screen") { self.window.frame.width > before.width }
+        window.images["canvas"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).hover()
+        window.images["canvas"].coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.45)).hover()
+        attachScreenshot("video in full screen")
+        app.typeKey(.escape, modifierFlags: [])
+        wait("the window again") { self.window.frame.width == before.width }
+        app.typeKey(.leftArrow, modifierFlags: [])
+        expect("a.jpg", "1 of 2")
+    }
+
     func testAccessibilityAudit() throws {
         (1...3).forEach { fixtures.write(Fixtures.scene(width: 1600, height: 1000, seed: $0), "\($0).jpg") }
         launch(fixtures.url("1.jpg"))
@@ -324,13 +356,24 @@ final class ActionUITests: UITestCase {
         ] {
             XCTAssertFalse(button(id).label.isEmpty, id)
         }
+        try audit("1.jpg")
+        fixtures.video("4.mp4", seconds: 20, sound: true)
+        expect("1.jpg", "1 of 4")
+        app.typeKey(.end, modifierFlags: [])
+        expect("4.mp4", "4 of 4")
+        XCTAssertTrue(button("playback.play").waitForExistence(timeout: 5))
+        try audit("4.mp4")
+    }
+
+    /// Finds controls without a label, low contrast and similar problems.
+    private func audit(_ file: String) throws {
         var problems: [String] = []
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion]) { issue in
             // Parts that AppKit draws itself.
             guard let element = issue.element, ![.window, .touchBar].contains(element.elementType) else { return true }
-            // The audit takes "1.jpg" for a label someone forgot to write. For the picture, and for its icon in the title bar,
-            // the file name is what people need to hear.
-            let isNamedAfterTheFile = element.elementType == .image && [element.label, element.title].contains("1.jpg")
+            // The audit takes the file name for a label someone forgot to write. For the picture, and for its icon in the title bar,
+            // it is what people need to hear.
+            let isNamedAfterTheFile = element.elementType == .image && [element.label, element.title].contains(file)
             if issue.auditType != .sufficientElementDescription || !isNamedAfterTheFile { problems.append("\(issue.compactDescription): \(element)") }
             return true
         }

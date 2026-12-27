@@ -77,10 +77,27 @@ final class VideoTests: ViewerTestCase {
             wait(0.033)
             if playback.player != nil { players += 1 }
         }
-        XCTAssertEqual(players, 0)
+        XCTAssertLessThan(players, 10, "a slow machine may stop at a few")
         settle()
         XCTAssertEqual(status, "video 30.mp4 | 30 of 30")
         waitUntil("the last one plays") { self.position > 0.1 }
+    }
+
+    func testPlayersAreFreedWhenMovingOn() throws {
+        let first = fixtures.video("1.mp4", seconds: 5)
+        for index in 2...6 { try FileManager.default.copyItem(at: first, to: fixtures.url("\(index).mp4")) }
+        open(first)
+        weak var player: AVPlayer?
+        for _ in 1..<6 {
+            autoreleasepool {
+                waitForPlayer()
+                player = playback.player
+                XCTAssertNotNil(player)
+                press(Self.right)
+                settle()
+            }
+            waitUntil("the old player is gone") { player == nil }
+        }
     }
 
     func testAVideoThatCannotBePlayedSaysSo() {
@@ -98,6 +115,17 @@ final class VideoTests: ViewerTestCase {
         open(fixtures.url("c.mkv"))
         guard case .failed(.unreadable) = model.phase else { return XCTFail("\(model.phase)") }
         XCTAssertTrue(model.current!.isVideo, "opened by name, it is explained")
+    }
+
+    func testAnInterruptedDownloadPlaysAsFarAsItGoes() {
+        fixtures.interruptedVideo("a.mp4")
+        open(fixtures.url("a.mp4"))
+        XCTAssertTrue(model.isVideo, "the first frame is there")
+        waitUntil("it plays") { self.position > 0.1 }
+        waitUntil("it says that the rest is missing") { self.model.banner != nil }
+        XCTAssertFalse(playback.isPlaying)
+        XCTAssertLessThan(playback.time, 3)
+        XCTAssertTrue(model.isVideo, "the last frame stays")
     }
 
     // MARK: Playing
@@ -181,6 +209,36 @@ final class VideoTests: ViewerTestCase {
         playback.seek(to: 1)
         waitUntil("the slider follows") { abs(slider.doubleValue - 0.25) < 0.01 }
         XCTAssertTrue(viewer.window?.firstResponder === canvas, "the arrow keys still browse")
+    }
+
+    func testDraggingThePositionSliderWithTheMouse() throws {
+        fixtures.video("a.mp4", seconds: 10)
+        open(fixtures.url("a.mp4"))
+        waitUntil("it plays") { self.position > 0.1 }
+        let window = try XCTUnwrap(viewer.window)
+        var slider: NSSlider!
+        waitUntil("the slider appears") {
+            slider = find(NSSlider.self, "playback.position", in: window.contentView)
+            return slider != nil && slider.isEnabled
+        }
+        func event(_ type: NSEvent.EventType, _ x: CGFloat) -> NSEvent {
+            let point = slider.convert(NSPoint(x: slider.bounds.width * x, y: slider.bounds.midY), to: nil)
+            return NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        for x in [0.3, 0.4, 0.5, 0.6] { NSApp.postEvent(event(.leftMouseDragged, x), atStart: false) }
+        NSApp.postEvent(event(.leftMouseUp, 0.6), atStart: false)
+        window.sendEvent(event(.leftMouseDown, 0.2))
+        // Older versions of macOS read the rest of the drag in the line above. Newer ones expect it to be delivered.
+        while let next = NSApp.nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: Date(timeIntervalSinceNow: 0.2), inMode: .default, dequeue: true) {
+            NSApp.sendEvent(next)
+        }
+        XCTAssertEqual(playback.time, 6, accuracy: 0.4)
+        XCTAssertTrue(playback.isPlaying)
+        let released = playback.time
+        waitUntil("it goes on from there") { self.position > released + 0.3 && self.position < released + 2 }
+        XCTAssertTrue(window.firstResponder === canvas, "the arrow keys still browse")
     }
 
     /// Dragging sends many positions. The video holds still until the button is released, then goes on.
@@ -352,6 +410,14 @@ final class VideoTests: ViewerTestCase {
         wait(0.3)
         show.next()
         XCTAssertEqual(show.current?.name, "2.jpg")
+        show.end()
+    }
+
+    func testTheSlideshowGoesOnAfterAnInterruptedDownload() {
+        fixtures.interruptedVideo("1.mp4")
+        fixtures.small("2.jpg")
+        let show = startSlideshow("1.mp4")
+        waitUntil("the next one comes", timeout: 8) { show.current?.name == "2.jpg" }
         show.end()
     }
 

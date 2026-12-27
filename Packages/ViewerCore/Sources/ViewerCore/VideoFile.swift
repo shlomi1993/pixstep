@@ -88,7 +88,7 @@ public enum VideoFile {
                     video.append(Row(label: "Dimensions", value: "\(Int(size.width)) × \(Int(size.height))"))
                     if rate > 0 { video.append(Row(label: "Frame rate", value: String(format: "%g fps", (Double(rate) * 100).rounded() / 100))) }
                     if let format = formats.first { video.append(Row(label: "Codec", value: codecName(format))) }
-                    if bits > 0 { video.append(Row(label: "Data rate", value: String(format: "%.1f Mbit/s", bits / 1_000_000))) }
+                    if bits > 0 { video.append(Row(label: "Data rate", value: dataRate(bits))) }
                 }
                 if let duration = try? await asset.load(.duration), duration.seconds.isFinite {
                     video.insert(Row(label: "Duration", value: VideoInfo.text(for: duration.seconds)), at: 0)
@@ -130,6 +130,10 @@ public enum VideoFile {
         guard numbers.count >= 2, abs(numbers[0]) <= 90, abs(numbers[1]) <= 180 else { return nil }
         return String(
             format: "%.5f° %@, %.5f° %@", abs(numbers[0]), numbers[0] < 0 ? "S" : "N", abs(numbers[1]), numbers[1] < 0 ? "W" : "E")
+    }
+
+    static func dataRate(_ bitsPerSecond: Float) -> String {
+        bitsPerSecond < 1_000_000 ? "\(Int((bitsPerSecond / 1000).rounded(.up))) kbit/s" : String(format: "%.1f Mbit/s", bitsPerSecond / 1_000_000)
     }
 
     private static func codecName(_ format: CMFormatDescription) -> String {

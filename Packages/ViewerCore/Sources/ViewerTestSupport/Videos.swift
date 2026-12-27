@@ -3,16 +3,19 @@ import AVFoundation
 extension Fixtures {
     /// Records a video: the four colored corners, with a white bar that moves from left to right.
     /// - Parameters:
-    ///   - picture: Leave out for a file that has sound only.
+    ///   - image: Shows this instead.
+    ///   - hasPicture: Pass false for a file with sound only.
     ///   - sound: Adds a silent sound track, so that tests stay quiet.
     ///   - quarterTurns: Stored as a note to turn the picture, like phones do.
     @discardableResult
     public func video(
-        _ name: String, seconds: Double = 1, width: Int = 320, height: Int = 180, framesPerSecond: Int = 30, picture: Bool = true, sound: Bool = false,
-        quarterTurns: Int = 0, taken: String? = nil
+        _ name: String, of image: CGImage? = nil, seconds: Double = 1, width: Int = 320, height: Int = 180, framesPerSecond: Int = 30, hasPicture: Bool = true,
+        sound: Bool = false,
+        quarterTurns: Int = 0, taken: String? = nil, isStreamable: Bool = false
     ) -> URL {
         let url = url(name)
         let writer = try! AVAssetWriter(outputURL: url, fileType: url.pathExtension == "mov" ? .mov : .mp4)
+        writer.shouldOptimizeForNetworkUse = isStreamable
         if let taken {
             writer.metadata = [
                 (AVMetadataIdentifier.quickTimeMetadataCreationDate, taken), (.quickTimeMetadataMake, "Apple"), (.quickTimeMetadataModel, "iPhone 15"),
@@ -26,19 +29,19 @@ extension Fixtures {
             }
         }
         var tracks: [(input: AVAssetWriterInput, count: Int, append: (Int) -> Bool)] = []
-        if picture {
+        if hasPicture {
+            let picture = image ?? Self.corners(width: width, height: height)
             let input = AVAssetWriterInput(
-                mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height])
+                mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: picture.width, AVVideoHeightKey: picture.height])
             input.transform = CGAffineTransform(rotationAngle: CGFloat(quarterTurns) * .pi / 2)
             let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
-            let corners = Self.corners(width: width, height: height)
             let count = max(1, Int(seconds * Double(framesPerSecond)))
             tracks.append(
                 (
                     input, count,
                     { frame in
                         let time = CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(framesPerSecond))
-                        return adaptor.append(Self.frame(corners, bar: Double(frame) / Double(count)), withPresentationTime: time)
+                        return adaptor.append(Self.frame(picture, bar: image == nil ? Double(frame) / Double(count) : nil), withPresentationTime: time)
                     }
                 ))
         }
@@ -70,7 +73,15 @@ extension Fixtures {
         return url
     }
 
-    private static func frame(_ picture: CGImage, bar: Double) -> CVPixelBuffer {
+    /// The first part of a video whose index is at the front, as left by an interrupted download.
+    @discardableResult
+    public func interruptedVideo(_ name: String, seconds: Double = 4) -> URL {
+        let whole = video(name, seconds: seconds, isStreamable: true)
+        let bytes = try! Data(contentsOf: whole)
+        return data(name, bytes.prefix(bytes.count * 6 / 10))
+    }
+
+    private static func frame(_ picture: CGImage, bar: Double?) -> CVPixelBuffer {
         var buffer: CVPixelBuffer?
         let (width, height) = (picture.width, picture.height)
         CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &buffer)
@@ -81,8 +92,10 @@ extension Fixtures {
             data: CVPixelBufferGetBaseAddress(frame), width: width, height: height, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(frame),
             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
         context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
-        context.setFillColor(.white)
-        context.fill(CGRect(x: Double(width) * bar, y: Double(height) * 0.4, width: Double(width) * 0.05, height: Double(height) * 0.2))
+        if let bar {
+            context.setFillColor(.white)
+            context.fill(CGRect(x: Double(width) * bar, y: Double(height) * 0.4, width: Double(width) * 0.05, height: Double(height) * 0.2))
+        }
         return frame
     }
 

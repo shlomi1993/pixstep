@@ -67,7 +67,7 @@ final class VideoTests: XCTestCase {
     }
 
     func testAFileWithSoundOnlyIsBlack() throws {
-        let frame = try VideoFile.firstFrame(fixtures.video("a.mp4", picture: false, sound: true), maxPixel: 2000)
+        let frame = try VideoFile.firstFrame(fixtures.video("a.mp4", hasPicture: false, sound: true), maxPixel: 2000)
         XCTAssertEqual(frame.pixelSize, CGSize(width: 640, height: 360))
         XCTAssertTrue(Fixtures.color(of: frame.cgImage, x: 0.5, y: 0.5) == (0, 0, 0))
         XCTAssertEqual(frame.video?.hasSound, true)
@@ -114,8 +114,9 @@ final class VideoTests: XCTestCase {
         XCTAssertEqual(sorted.map(\.name), ["old.mov", "middle.jpg", "new.mov"])
     }
 
-    func testTimesAndCoordinates() {
+    func testHowNumbersRead() {
         XCTAssertEqual([0, 7.9, 754, 3723, -1, .nan].map(VideoInfo.text), ["0:00", "0:07", "12:34", "1:02:03", "0:00", "0:00"])
+        XCTAssertEqual([120, 78_400, 12_340_000].map(VideoFile.dataRate), ["1 kbit/s", "79 kbit/s", "12.3 Mbit/s"])
         XCTAssertEqual(VideoFile.coordinates("-33.8688+151.2093/"), "33.86880° S, 151.20930° E")
         XCTAssertEqual(VideoFile.coordinates("+40.5-073.9/"), "40.50000° N, 73.90000° W")
         XCTAssertNil(VideoFile.coordinates("somewhere"))
