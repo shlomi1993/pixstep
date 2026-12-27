@@ -169,12 +169,15 @@ final class VideoTests: VideoTestCase {
     }
 
     /// On a slow drive this can last seconds. Space must not jump to the next file then.
-    func testKeysPressedWhileTheFirstFrameLoads() {
+    func testKeysPressedWhileTheFirstFrameLoads() throws {
         fixtures.small("a.jpg")
-        fixtures.video("b.mp4", seconds: 5)
-        fixtures.small("c.jpg")
         open(fixtures.url("a.jpg"))
-        model.open([fixtures.url("b.mp4")])
+        // From another folder, so that it was not loaded in advance.
+        let other = try Fixtures()
+        defer { other.remove() }
+        other.small("a.jpg")
+        other.small("c.jpg")
+        model.open([other.video("b.mp4", seconds: 5)])
         guard case .loading = model.phase else { return XCTFail("already loaded, so this tests nothing") }
         press(Self.space)
         press(125)
@@ -229,6 +232,7 @@ final class VideoTests: VideoTestCase {
     }
 
     func testDraggingThePositionSliderWithTheMouse() throws {
+        guard #available(macOS 16, *) else { throw XCTSkip("macOS 15 ignores the events made here. The UI tests drag with the real mouse.") }
         fixtures.video("a.mp4", seconds: 10)
         open(fixtures.url("a.mp4"))
         waitUntil("it plays") { self.position > 0.1 }
@@ -247,7 +251,6 @@ final class VideoTests: VideoTestCase {
         for x in [0.3, 0.4, 0.5, 0.6] { NSApp.postEvent(event(.leftMouseDragged, x), atStart: false) }
         NSApp.postEvent(event(.leftMouseUp, 0.6), atStart: false)
         window.sendEvent(event(.leftMouseDown, 0.2))
-        // Older versions of macOS read the rest of the drag in the line above. Newer ones expect it to be delivered.
         while let next = NSApp.nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: Date(timeIntervalSinceNow: 0.2), inMode: .default, dequeue: true) {
             NSApp.sendEvent(next)
         }
@@ -452,15 +455,16 @@ final class VideoSlideshowTests: VideoTestCase {
         show.end()
     }
 
-    func testTheWindowStaysQuietIfItsVideoLoadsDuringTheSlideshow() {
+    func testTheWindowStaysQuietIfItsVideoLoadsDuringTheSlideshow() throws {
         fixtures.small("1.jpg")
-        fixtures.video("2.mp4", seconds: 1)
-        fixtures.small("3.jpg")
         set("none", Preferences.Key.transition)
         open(fixtures.url("1.jpg"))
-        model.open([fixtures.url("2.mp4"), fixtures.url("3.jpg")])
-        viewer.startSlideshow(in: NSRect(x: 40, y: 40, width: 320, height: 200))
+        // From another folder, so that it was not loaded in advance.
+        let other = try Fixtures()
+        defer { other.remove() }
+        model.open([other.video("2.mp4", seconds: 1), other.small("3.jpg")])
         guard case .loading = model.phase else { return XCTFail("already loaded, so this tests nothing") }
+        viewer.startSlideshow(in: NSRect(x: 40, y: 40, width: 320, height: 200))
         settle()
         XCTAssertTrue(model.isVideo)
         XCTAssertFalse(playback.isPlaying)

@@ -33,7 +33,7 @@ class UITestCase: XCTestCase {
     func expect(_ title: String, _ position: String, file: StaticString = #filePath, line: UInt = #line) {
         wait("\(title), \(position)", file: file, line: line) { self.window.title == title && self.status("position") == position }
         // What VoiceOver reads for the picture.
-        XCTAssertEqual(window.images["canvas"].label, title, file: file, line: line)
+        wait("the picture called \(title)", file: file, line: line) { self.window.images["canvas"].label == title }
     }
 
     func wait(_ what: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) {
