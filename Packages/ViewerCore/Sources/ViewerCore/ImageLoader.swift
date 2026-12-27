@@ -61,14 +61,19 @@ public final class ImageLoader: @unchecked Sendable {
         downloads.qualityOfService = .userInitiated
     }
 
-    public func cached(_ item: ImageItem) -> ImageCache.Entry? { cache.entry(for: item.version) }
+    /// A picture that is ready to show. Failures do not count: a file that is still being written may be complete by now, and
+    /// macOS does not say so until its writer closes it.
+    public func cached(_ item: ImageItem) -> DecodedImage? {
+        if case .image(let image) = cache.entry(for: item.version) { return image }
+        return nil
+    }
 
     /// Loads a picture the user is waiting for. The handler runs on the callback queue.
     @discardableResult
     public func load(_ item: ImageItem, handler: @escaping Handler) -> Request {
         let key = item.version
-        if let entry = cache.entry(for: key) {
-            callbackQueue.async { handler(.finished(entry.result)) }
+        if let image = cached(item) {
+            callbackQueue.async { handler(.finished(.success(image))) }
             return Request {}
         }
         let id = state.withLock { state -> Int in

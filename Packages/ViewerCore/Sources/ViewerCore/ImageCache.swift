@@ -4,7 +4,7 @@ import Foundation
 public final class ImageCache: @unchecked Sendable {
     public enum Entry: Sendable {
         case image(DecodedImage)
-        /// Remembered so that a damaged file is not decoded again each time it is passed.
+        /// Remembered so that a damaged file is not loaded in advance again and again. Going to it does try again.
         case failure(DecodeError)
 
         var cost: Int {

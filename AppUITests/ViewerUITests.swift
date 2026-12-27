@@ -41,7 +41,7 @@ class UITestCase: XCTestCase {
         while !condition() {
             guard Date() < limit else {
                 attachScreenshot("failure")
-                return XCTFail("timed out waiting for: \(what). Now: \(window.title), \(status("position")), \(status("zoom"))", file: file, line: line)
+                return XCTFail("timed out waiting for: \(what). Now: \(window.title), \(status("position"))", file: file, line: line)
             }
             usleep(50_000)
         }

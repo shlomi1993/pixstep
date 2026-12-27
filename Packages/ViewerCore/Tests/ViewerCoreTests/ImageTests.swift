@@ -338,15 +338,19 @@ final class ImageLoaderTests: XCTestCase {
         XCTAssertNotNil(loader.cached(item("a")))
     }
 
-    func testFailuresAreRememberedToo() {
+    func testADamagedFileIsPrefetchedOnceButTriedAgainWhenTheUserGoesToIt() {
         let loader = makeLoader()
         gate.open()
         for _ in 0..<2 {
-            let done = expectation(description: "failed")
-            loader.load(item("bad")) { event in if case .finished(.failure(.unreadable)) = event { done.fulfill() } }
-            wait(for: [done], timeout: 5)
+            loader.prefetch([item("bad")], owner: 1)
+            loader.waitUntilIdle()
         }
         XCTAssertEqual(gate.decoded.withLock { $0.count }, 1)
+        XCTAssertNil(loader.cached(item("bad")))
+        let done = expectation(description: "failed")
+        loader.load(item("bad")) { event in if case .finished(.failure(.unreadable)) = event { done.fulfill() } }
+        wait(for: [done], timeout: 5)
+        XCTAssertEqual(gate.decoded.withLock { $0.count }, 2, "it may have been completed since")
     }
 
     func testPrefetchDropsWhatIsNoLongerWanted() {

@@ -410,6 +410,23 @@ final class VideoTests: VideoTestCase {
         observer.cancel()
     }
 
+    /// macOS reports a change when the writer closes the file. A recorder or a slow copy keeps it open.
+    func testAVideoSeenWhileItWasEmptyPlaysOnceItIsComplete() throws {
+        let whole = try Data(contentsOf: fixtures.video("source.mp4", seconds: 5))
+        try FileManager.default.removeItem(at: fixtures.url("source.mp4"))
+        fixtures.small("a.jpg")
+        open(fixtures.url("a.jpg"))
+        let file = try FileHandle(forWritingTo: fixtures.data("b.mp4", Data()))
+        defer { try? file.close() }
+        waitUntil("it joins the list") { self.model.playlist.count == 2 }
+        // Neighbors are loaded in advance, so this one has failed before anybody went to it.
+        Pictures.loader.waitUntilIdle()
+        try file.write(contentsOf: whole)
+        press(Self.right)
+        waitUntil("it plays") { self.position > 0.1 }
+        XCTAssertEqual(canvas.accessibilityLabel(), "b.mp4")
+    }
+
     func testDeletingAPlayingVideoShowsTheNextFile() {
         set(false, Preferences.Key.confirmsDelete)
         fixtures.video("a.mp4", seconds: 5)

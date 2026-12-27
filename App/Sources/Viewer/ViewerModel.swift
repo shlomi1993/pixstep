@@ -247,8 +247,8 @@ final class ViewerModel: ObservableObject {
             Pictures.loader.prefetch([], owner: id)
             return
         }
-        if let entry = Pictures.loader.cached(item) {
-            show(entry.result, item: item)
+        if let image = Pictures.loader.cached(item) {
+            show(.success(image), item: item)
         } else {
             phase = .loading
             // The old picture stays for a moment, because most pictures arrive before a blank window would be noticed.
