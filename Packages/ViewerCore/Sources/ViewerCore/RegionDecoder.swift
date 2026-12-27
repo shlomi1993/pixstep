@@ -74,13 +74,10 @@ public final class RegionDecoder: @unchecked Sendable {
         }
     }
 
-    /// A lazy image: pixels are decoded only when part of it is drawn.
     private func image(factor: Int) -> CGImage? {
         reduced.withLock { cache in
             if let known = cache[factor] { return known }
-            var options: [CFString: Any] = [kCGImageSourceShouldCache: false]
-            if factor > 1 { options[kCGImageSourceSubsampleFactor] = factor }
-            let image = CGImageSourceCreateImageAtIndex(opened.source, opened.index, options as CFDictionary)
+            let image = opened.lazyImage(factor: factor)
             cache[factor] = image
             return image
         }

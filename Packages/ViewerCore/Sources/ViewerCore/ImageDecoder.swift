@@ -87,9 +87,7 @@ public struct ImageDecoder: Sendable {
             return image
         }
         let opened = try OpenedImage(url, page: page)
-        var target = opened.longestSide
-        if let maxPixel, Double(target) > Double(maxPixel) * 1.5 || !Self.canDecodeInFull(opened.storedSize) { target = min(target, maxPixel) }
-
+        let target = Self.target(for: opened, maxPixel: maxPixel)
         let usesPreview = SupportedTypes.isRAW(opened.typeIdentifier) && maxPixel != nil
         if !usesPreview, target == opened.longestSide, opened.storedSize != .zero, let bitmap = opened.wholeImage(), !bitmap.looksEmpty {
             return DecodedImage(bitmap: bitmap, pixelSize: opened.orientation.orientedSize(opened.storedSize), from: opened)
@@ -105,6 +103,12 @@ public struct ImageDecoder: Sendable {
         }
         let size = opened.storedSize == .zero ? CGSize(width: image.width, height: image.height) : opened.orientation.orientedSize(opened.storedSize)
         return DecodedImage(bitmap: Bitmap(image), pixelSize: size, from: opened)
+    }
+
+    /// The longest side to decode.
+    static func target(for file: OpenedImage, maxPixel: Int?) -> Int {
+        guard let maxPixel, Double(file.longestSide) > Double(maxPixel) * 1.5 || !canDecodeInFull(file.storedSize) else { return file.longestSide }
+        return min(file.longestSide, maxPixel)
     }
 
     /// The small preview many cameras embed, if there is one. Takes a few milliseconds even for very large files.
@@ -166,15 +170,26 @@ struct OpenedImage {
 
     /// The picture in full size and upright. The fastest way, but blank instead of nil for damaged data.
     func wholeImage() -> Bitmap? {
-        CGImageSourceCreateImageAtIndex(source, index, [kCGImageSourceShouldCache: false] as CFDictionary).flatMap {
-            Bitmap(drawing: $0, orientation: orientation)
-        }
+        lazyImage().flatMap { Bitmap(drawing: $0, orientation: orientation) }
     }
 
+    /// Pixels are decoded only when part of it is drawn.
+    /// - Parameter factor: 1, 2, 4 or 8, to leave out pixels.
+    func lazyImage(factor: Int = 1) -> CGImage? {
+        var options = Self.standardRange
+        options[kCGImageSourceShouldCache] = false
+        if factor > 1 { options[kCGImageSourceSubsampleFactor] = factor }
+        return CGImageSourceCreateImageAtIndex(source, index, options as CFDictionary)
+    }
+
+    /// Highlights brighter than white are made darker with care. Without this they would all turn white.
+    private static let standardRange: [CFString: Any] = [kCGImageSourceDecodeRequest: kCGImageSourceDecodeToSDR]
+
     func thumbnail(maxPixel: Int, mode: CFString?) -> CGImage? {
-        var options: [CFString: Any] = [
-            kCGImageSourceThumbnailMaxPixelSize: maxPixel, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceShouldCacheImmediately: true,
-        ]
+        var options = Self.standardRange
+        options[kCGImageSourceThumbnailMaxPixelSize] = maxPixel
+        options[kCGImageSourceCreateThumbnailWithTransform] = true
+        options[kCGImageSourceShouldCacheImmediately] = true
         // Both must be set explicitly: leaving them out decodes the whole picture when it has no embedded preview.
         options[kCGImageSourceCreateThumbnailFromImageAlways] = false
         options[kCGImageSourceCreateThumbnailFromImageIfAbsent] = false
