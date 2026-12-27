@@ -129,16 +129,18 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     private func handleKey(_ event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         let characters = event.charactersIgnoringModifiers ?? ""
+        // Also while the first frame is loading, which can take a moment on a slow drive.
+        let isVideo = model.showsPlayback
         switch (Int(event.keyCode), modifiers) {
         case (124, []), (121, []): goToNext(nil)
         case (123, []), (116, []): goToPrevious(nil)
         case (49, []):
-            if !model.isVideo { goToNext(nil) } else if !event.isARepeat { togglePlaying(nil) }
+            if !isVideo { goToNext(nil) } else if !event.isARepeat { togglePlaying(nil) }
         case (49, .shift): goToPrevious(nil)
         case (115, []): goToFirst(nil)
         case (119, []): goToLast(nil)
-        case (126, []): if !canvas.pan(x: 0, y: -80), model.isVideo { volumeUp(nil) }
-        case (125, []): if !canvas.pan(x: 0, y: 80), model.isVideo { volumeDown(nil) }
+        case (126, []): if !canvas.pan(x: 0, y: -80), isVideo { volumeUp(nil) }
+        case (125, []): if !canvas.pan(x: 0, y: 80), isVideo { volumeDown(nil) }
         case (51, []), (117, []): deletePicture(nil)
         case (103, []): startSlideshow(nil)
         case (53, []): if window?.styleMask.contains(.fullScreen) == true { window?.toggleFullScreen(nil) }
@@ -146,7 +148,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
             switch (characters, modifiers) {
             case ("+", _) where !modifiers.contains(.command), ("=", []), ("=", .command): zoomIn(nil)
             case ("-", []): zoomOut(nil)
-            case ("m", []) where model.isVideo: toggleMuted(nil)
+            case ("m", []) where isVideo: toggleMuted(nil)
             case ("0", .control): zoomToFit(nil)
             case ("0", [.control, .option]): zoomToActualSize(nil)
             case (".", .control): rotateRight(nil)
@@ -188,11 +190,12 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     func startSlideshow(in frame: NSRect) {
         guard slideshow == nil, model.playlist.count > 0 else { return }
         model.saveRotation()
-        model.playback.pause()
+        model.isBehindSlideshow = true
         let show = SlideshowController(items: model.playlist.items, start: model.playlist.index ?? 0, frame: frame)
         show.onEnd = { [weak self] item in
             guard let self else { return }
             self.slideshow = nil
+            self.model.isBehindSlideshow = false
             if let item { self.model.select(path: item.url.path) }
             self.window?.makeKeyAndOrderFront(nil)
         }

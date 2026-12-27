@@ -38,6 +38,8 @@ final class ViewerModel: ObservableObject {
     @Published var banner: Banner?
     /// Whether the window has the controls for playing. They appear with the first frame, or a moment before.
     @Published private(set) var showsPlayback = false
+    /// Set during a slide show. A video that finishes loading behind it must not play.
+    var isBehindSlideshow = false { didSet { if isBehindSlideshow { playback.pause() } } }
     /// Quarter turns clockwise that are only on screen so far.
     @Published private(set) var turns = 0
 
@@ -273,11 +275,12 @@ final class ViewerModel: ObservableObject {
     private func show(_ result: Result<DecodedImage, DecodeError>, item: ImageItem) {
         switch result {
         case .success(let image):
+            if showsPlayback != (image.video != nil) { showsPlayback.toggle() }
             // The canvas goes first, so that the zoom it reports belongs to the new picture.
             canvas?.display(image, item: item, turns: turns)
             phase = .image(image)
             if let video = image.video {
-                playback.open(item, video, plays: Preferences.playsVideos) { [weak self] in self?.canvas?.show($0) }
+                playback.open(item, video, plays: Preferences.playsVideos && !isBehindSlideshow) { [weak self] in self?.canvas?.show($0) }
             }
         case .failure(let error):
             canvas?.clear()
@@ -300,7 +303,6 @@ final class ViewerModel: ObservableObject {
             return prefetch()
         }
         request?.cancel()
-        showsPlayback = item.isVideo
         request = Pictures.loader.load(item) { [weak self] event in
             MainActor.assumeIsolated {
                 guard let self, item.version == self.current?.version, case .finished(let result) = event else { return }
