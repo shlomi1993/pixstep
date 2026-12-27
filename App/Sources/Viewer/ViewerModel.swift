@@ -287,7 +287,7 @@ final class ViewerModel: ObservableObject {
         guard item.version == current?.version else { return }
         slowLoad?.cancel()
         switch event {
-        case .preview(let image): canvas?.display(image, item: item, turns: turns)
+        case .preview(let image): canvas?.display(image, item: item, turns: turns, isPreview: true)
         case .finished(let result):
             show(result, item: item)
             if pageCount > 1 { prefetch() }

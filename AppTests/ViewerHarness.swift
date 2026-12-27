@@ -45,6 +45,8 @@ class ViewerTestCase: XCTestCase {
         settings.set(false, forKey: Preferences.Key.quitsWithLastWindow)
         settings.set(false, forKey: Preferences.Key.animates)
         Preferences.defaults = settings
+        // The same on every Mac. The HDR tests turn it on.
+        HDRLayer.headroom = { _ in 1 }
         app.viewers.forEach { $0.close() }
     }
 

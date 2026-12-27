@@ -25,11 +25,13 @@ final class CanvasView: NSView {
     /// Holds the picture at 100% size. Panning, zooming and turning only change its position and transform.
     private let pictureLayer = CALayer()
     private let baseLayer = CALayer()
+    let hdrLayer = HDRLayer()
     let tiles = TileLayer()
     private var player: AnimationPlayer?
     /// Over the first frame, which shows until the video is ready.
     private(set) var videoLayer: AVPlayerLayer?
     private var isDetailRequested = false
+    private var isPreview = false
     private var swipe = Swipe()
     private var dragStart: NSPoint?
 
@@ -43,6 +45,7 @@ final class CanvasView: NSView {
         baseLayer.minificationFilter = .trilinear
         baseLayer.contentsGravity = .resize
         pictureLayer.addSublayer(baseLayer)
+        pictureLayer.addSublayer(hdrLayer)
         pictureLayer.addSublayer(tiles)
         pictureLayer.isHidden = true
         root.addSublayer(pictureLayer)
@@ -61,7 +64,8 @@ final class CanvasView: NSView {
 
     /// Shows a picture. The zoom starts at best fit, unless this is a new version of the picture already on screen, or another
     /// page of the file.
-    func display(_ image: DecodedImage, item: ImageItem, turns: Int) {
+    /// - Parameter isPreview: A stand-in, which the real picture will replace soon.
+    func display(_ image: DecodedImage, item: ImageItem, turns: Int, isPreview: Bool = false) {
         let isSamePicture = self.item?.url.path == item.url.path && self.image != nil
         let keepsAnimation = isSamePicture && self.item?.version == item.version && player != nil
         self.image = image
@@ -71,6 +75,7 @@ final class CanvasView: NSView {
         setAccessibilityRoleDescription(image.video == nil ? nil : "video")
         if !keepsAnimation { player = nil }
         isDetailRequested = false
+        self.isPreview = isPreview
         withoutAnimation {
             baseLayer.contents = image.bitmap.contents
             removeVideo()
@@ -88,7 +93,13 @@ final class CanvasView: NSView {
                 self?.withoutAnimation { self?.baseLayer.contents = frame.contents }
             }
         }
+        updateHDR()
         viewportDidChange()
+    }
+
+    /// Lights up the highlights, if the picture has any that this screen can show.
+    func updateHDR() {
+        if let image, let item, !isPreview { hdrLayer.show(item, over: image, on: window?.screen) } else { hdrLayer.clear() }
     }
 
     func show(_ video: AVPlayerLayer) {
@@ -121,6 +132,7 @@ final class CanvasView: NSView {
             removeVideo()
             pictureLayer.isHidden = true
             baseLayer.contents = nil
+            hdrLayer.clear()
             tiles.clear()
         }
     }
@@ -133,6 +145,7 @@ final class CanvasView: NSView {
 
     func settingsChanged() {
         updateBackground()
+        updateHDR()
         guard image != nil else { return }
         change(animated: false) { $0.setImageSize(sizeOnScreen) }
     }
@@ -231,6 +244,7 @@ final class CanvasView: NSView {
         let upright = CGRect(origin: .zero, size: uprightSize)
         pictureLayer.bounds = upright
         baseLayer.frame = upright
+        hdrLayer.frame = upright
         videoLayer?.frame = upright
         tiles.fill(upright)
         // Corners land on whole screen pixels, so that a picture at 100% is not blurred.
@@ -263,6 +277,7 @@ final class CanvasView: NSView {
                     guard let self, let full, self.item?.version == item.version, self.isDetailRequested else { return }
                     self.image = full
                     self.withoutAnimation { self.baseLayer.contents = full.bitmap.contents }
+                    self.updateHDR()
                 }
             }
         } else if let root = layer {

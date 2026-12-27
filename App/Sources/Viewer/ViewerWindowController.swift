@@ -76,6 +76,7 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? { model.undoManager }
 
     func windowDidMove(_ notification: Notification) { saveFrame() }
+    func windowDidChangeScreen(_ notification: Notification) { canvas.updateHDR() }
     func windowDidResize(_ notification: Notification) { saveFrame() }
 
     private func saveFrame() {

@@ -219,7 +219,7 @@ The two open items are listed in the [parity report](parity.md#not-possible-or-l
 
 - [x] Always on top, set as desktop picture, SVG
 - [x] Paging through multi-page TIFF files
-- [ ] HDR display
+- [x] HDR display
 
 [wp]: https://en.wikipedia.org/wiki/Windows_Photo_Viewer
 [wp-shot]: https://en.wikipedia.org/wiki/File:Windows_Photo_Viewer.png

@@ -119,6 +119,27 @@ is all that is drawn. Panning and zooming only change a layer's transform.
 - **Best fit never enlarges.** Zoom goes from the fit size up to 1600%. Each picture starts at fit.
 - **Color:** bitmaps keep their embedded profile and Core Animation converts to the display.
 
+### HDR
+
+An HDR picture has highlights several times brighter than white. Phones store a normal picture with a
+map of how much brighter each part is (a gain map). Other files use an HDR color space (PQ or HLG), or
+floating point numbers.
+
+1. The normal version always comes first, from the same loader and cache as every other picture. Browsing
+   is as fast as before, and the cache does not grow.
+2. If the user stays for 0.15 seconds and the screen can show HDR, `HDRLayer` decodes the bright version
+   in the background and fades it in on top.
+3. Moving on removes it at once, so that the screen can leave its brighter mode. Only the picture on
+   screen is ever held in HDR.
+
+- **Core Image decodes it**, on the graphics processor. ImageIO took 4 times as long for a 12-megapixel
+  JPEG with a gain map, and 2.6 seconds for a HEIC.
+- **16-bit floating point, linear, in extended Display P3** is the format of the bitmap. We measured the
+  brightness on an XDR display: this came out right up to 5.9 times white, and a surface in PQ did not.
+- **The screen decides**, not the Mac: moving the window to a normal display takes the bright version away.
+- **Copy, print and export** use the normal version, because it is the one that the canvas owns.
+- **A setting** turns it off.
+
 ## Videos
 
 A video is one more item in the list. Everything about browsing, sorting, deleting and undo is shared
@@ -168,11 +189,14 @@ only by changing the orientation tag:
 2. TIFF: the same two bytes, of the page on screen. If the page has no such tag, its list of tags is
    written again at the end of the file with one more, and the file points to the new list.
 3. Other JPEG, PNG, HEIC: ImageIO copies the file with a new tag, without re-encoding.
-4. Everything else (GIF, BMP, WebP, AVIF, RAW): the view rotates and the file is not touched.
+4. HEIC with a standard HDR gain map, such as photos from recent iPhones: ImageIO fails, or turns the
+   picture and not its highlights. `HEIFRotation` changes the few bytes itself.
+5. Everything else (GIF, BMP, WebP, AVIF, RAW): the view rotates and the file is not touched.
 
 The new file is written next to the original, checked (same format, frame count and dimensions, and
-the expected orientation; for TIFF also that the other pages are as they were), then swapped in atomically. If a check fails, the original stays. The
-first rotation asks whether to save rotations or only rotate the view. Saving happens when you leave
+the expected orientation; for TIFF also that the other pages are as they were; for pictures with a gain
+map also that a small HDR version shows the same as before), then swapped in atomically. If a check
+fails, the original stays. The first rotation asks whether to save rotations or only rotate the view. Saving happens when you leave
 the picture, as in Windows, so turning four times writes nothing.
 
 ## Interface

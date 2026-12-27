@@ -41,7 +41,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return files
     }
 
-    func applicationDidChangeScreenParameters(_ notification: Notification) { Pictures.updateDisplaySize() }
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        Pictures.updateDisplaySize()
+        viewers.forEach { $0.canvas.updateHDR() }
+    }
 
     /// Double-click in Finder, Open With, the Dock icon, `open -a` and command line arguments all arrive here.
     func application(_ application: NSApplication, open urls: [URL]) { open(urls.filter(\.isFileURL)) }
