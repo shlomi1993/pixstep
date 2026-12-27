@@ -409,6 +409,22 @@ final class ImageLoaderTests: XCTestCase {
         XCTAssertEqual(gate.decoded.withLock { $0 }, ["local"])
     }
 
+    /// A download can take minutes. Files that are on this Mac must not wait for it.
+    func testICloudFilesDoNotHoldUpOthers() {
+        let waiting = DispatchSemaphore(value: 0)
+        let image = gate.image
+        let loader = ImageLoader(cache: ImageCache(), callbackQueue: .global()) { item in
+            if item.isDataless { waiting.wait() }
+            return image
+        }
+        ["one", "two", "three"].forEach { loader.load(item($0, dataless: true)) { _ in } }
+        let done = expectation(description: "the local file is shown")
+        loader.load(item("local")) { _ in done.fulfill() }
+        wait(for: [done], timeout: 5)
+        (1...3).forEach { _ in waiting.signal() }
+        loader.waitUntilIdle()
+    }
+
     func testPreviewArrivesFirst() {
         let gate = gate
         let loader = makeLoader { _ in gate.image }
@@ -462,7 +478,7 @@ final class RotationWriterTests: XCTestCase {
         let after = try Data(contentsOf: url)
         XCTAssertEqual(before.count, after.count)
         XCTAssertLessThanOrEqual(zip(before, after).filter { $0 != $1 }.count, 2)
-        XCTAssertNotNil(ImageMetadata.dateTaken(of: url))
+        XCTAssertNotNil(ImageMetadata.dateTaken(of: ImageItem(url: url, typeIdentifier: "public.jpeg")))
     }
 
     func testFindsTheTagInBothByteOrders() {

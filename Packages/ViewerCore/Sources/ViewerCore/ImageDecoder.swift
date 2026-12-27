@@ -18,6 +18,8 @@ public struct DecodedImage: @unchecked Sendable {
     public let orientation: Orientation
     public let typeIdentifier: String
     public let isAnimated: Bool
+    /// Set if this is the first frame of a video.
+    public let video: VideoInfo?
 
     public var cgImage: CGImage { bitmap.cgImage }
 
@@ -27,15 +29,20 @@ public struct DecodedImage: @unchecked Sendable {
         orientation = file.orientation
         typeIdentifier = file.typeIdentifier
         isAnimated = file.isAnimated
+        video = nil
     }
 
     /// Copies the pixels into memory made for display. Call it in the background.
-    public init(cgImage: CGImage, pixelSize: CGSize, orientation: Orientation = .up, typeIdentifier: String = "public.image", isAnimated: Bool = false) {
+    public init(
+        cgImage: CGImage, pixelSize: CGSize, orientation: Orientation = .up, typeIdentifier: String = "public.image", isAnimated: Bool = false,
+        video: VideoInfo? = nil
+    ) {
         bitmap = Bitmap(cgImage)
         self.pixelSize = pixelSize
         self.orientation = orientation
         self.typeIdentifier = typeIdentifier
         self.isAnimated = isAnimated
+        self.video = video
     }
 
     /// Memory used, in bytes.

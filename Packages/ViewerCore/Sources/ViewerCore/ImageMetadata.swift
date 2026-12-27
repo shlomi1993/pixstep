@@ -33,7 +33,9 @@ public struct ImageMetadata: Equatable, Sendable {
         ]
         file.removeAll { $0.value.isEmpty }
         var sections = [Section(title: "File", rows: file)]
-        if let opened = try? OpenedImage(item.url) {
+        if item.isVideo {
+            sections += VideoFile.metadata(of: item.url, dates: dates)
+        } else if let opened = try? OpenedImage(item.url) {
             let properties = CGImageSourceCopyPropertiesAtIndex(opened.source, opened.index, nil) as? [CFString: Any] ?? [:]
             sections.append(Section(title: "Image", rows: Self.imageRows(properties, opened)))
             sections.append(Section(title: "Camera", rows: Self.cameraRows(properties, dates)))
@@ -100,8 +102,12 @@ public struct ImageMetadata: Equatable, Sendable {
 
     // MARK: Date taken
 
-    /// Reads the date a picture was taken. Fast enough to run over a whole folder: only the header is read.
-    public static func dateTaken(of url: URL) -> Date? {
+    /// Reads the date a picture or video was taken. Fast enough to run over a whole folder: only the header is read.
+    public static func dateTaken(of item: ImageItem) -> Date? {
+        item.isVideo ? VideoFile.dateTaken(of: item.url) : dateTaken(ofPicture: item.url)
+    }
+
+    private static func dateTaken(ofPicture url: URL) -> Date? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
         return dateTaken(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:])
     }
@@ -132,7 +138,7 @@ public final class DateTakenIndex: @unchecked Sendable {
     public func dates(for items: [ImageItem]) -> [String: Date] {
         let missing = known.withLock { known in items.filter { known[$0.version] == nil && !$0.isDataless } }
         DispatchQueue.concurrentPerform(iterations: missing.count) { index in
-            let date = ImageMetadata.dateTaken(of: missing[index].url)
+            let date = ImageMetadata.dateTaken(of: missing[index])
             known.withLock { $0[missing[index].version] = .some(date) }
         }
         return known.withLock { known in

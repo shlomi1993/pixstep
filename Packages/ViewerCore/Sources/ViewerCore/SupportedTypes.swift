@@ -1,8 +1,8 @@
-import Foundation
+import AVFoundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Which files count as pictures.
+/// Which files count as pictures or videos.
 public enum SupportedTypes {
     /// Drawn by the app with NSImage, because ImageIO cannot read it.
     public static let svg = "public.svg-image"
@@ -17,9 +17,15 @@ public enum SupportedTypes {
         return Set(readable).subtracting(excluded).union([svg])
     }()
 
+    /// What macOS can play. Other formats, such as MKV, are not listed in folders.
+    public static let videoIdentifiers = Set(AVURLAsset.audiovisualTypes().map(\.rawValue).filter { UTType($0)?.conforms(to: .movie) ?? false })
+
+    /// Files with these types often hold TypeScript instead, so `FolderScanner` looks inside.
+    static let transportStreams: Set<String> = ["public.mpeg-2-transport-stream", "public.avchd-mpeg-2-transport-stream"]
+
     private static let cache = Locked<[String: String?]>([:])
 
-    /// The picture type for a file extension, or nil if files with it are not pictures.
+    /// The type for a file extension, or nil if files with it are neither pictures nor videos.
     public static func identifier(forExtension fileExtension: String) -> String? {
         let key = fileExtension.lowercased()
         guard !key.isEmpty else { return nil }
@@ -34,12 +40,22 @@ public enum SupportedTypes {
         guard let type = UTType(filenameExtension: fileExtension) else { return nil }
         if identifiers.contains(type.identifier) { return type.identifier }
         // A camera RAW type that ImageIO lists under a parent type.
-        return type.conforms(to: .rawImage) ? type.identifier : nil
+        if type.conforms(to: .rawImage) || videoIdentifiers.contains(type.identifier) { return type.identifier }
+        // Another app may have claimed the extension for a type of its own.
+        return UTType.types(tag: fileExtension, tagClass: .filenameExtension, conformingTo: .movie).first { videoIdentifiers.contains($0.identifier) }?
+            .identifier
     }
 
     /// The "Kind" shown to the user, such as "JPEG image".
     public static func kindDescription(for identifier: String) -> String {
         UTType(identifier)?.localizedDescription ?? identifier
+    }
+
+    /// Also true for videos that macOS cannot play.
+    public static func isVideo(_ identifier: String) -> Bool {
+        // Asking the system is slow, and rarely needed.
+        if videoIdentifiers.contains(identifier) { return true }
+        return !identifiers.contains(identifier) && UTType(identifier)?.conforms(to: .movie) ?? false
     }
 
     public static func isRAW(_ identifier: String) -> Bool {

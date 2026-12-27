@@ -15,8 +15,11 @@ public struct Viewport: Equatable, Sendable {
     public private(set) var isFit: Bool
     /// The picture's center relative to the view's center.
     public private(set) var offset: CGPoint
+    /// Whether best fit may enlarge. Videos fill the window, as in every player. Pictures do not, as in Windows.
+    public let enlarges: Bool
 
-    public init(imageSize: CGSize, viewSize: CGSize) {
+    public init(imageSize: CGSize, viewSize: CGSize, enlarges: Bool = false) {
+        self.enlarges = enlarges
         self.imageSize = imageSize
         self.viewSize = viewSize
         self.zoom = 1
@@ -25,11 +28,14 @@ public struct Viewport: Equatable, Sendable {
         zoom = fitZoom
     }
 
-    /// Shrinks to fit, but never enlarges.
+    /// Shrinks to fit. Enlarges only if asked to.
     public var fitZoom: CGFloat {
         guard imageSize.width > 0, imageSize.height > 0, viewSize.width > 0, viewSize.height > 0 else { return 1 }
-        return min(1, viewSize.width / imageSize.width, viewSize.height / imageSize.height)
+        return min(enlarges ? Self.maximumZoom : 1, viewSize.width / imageSize.width, viewSize.height / imageSize.height)
     }
+
+    /// Best fit, or 100% if that is smaller.
+    public var minimumZoom: CGFloat { min(1, fitZoom) }
 
     public var displayedSize: CGSize { CGSize(width: imageSize.width * zoom, height: imageSize.height * zoom) }
 
@@ -61,20 +67,20 @@ public struct Viewport: Equatable, Sendable {
 
     /// Zooms while keeping the picture under `anchor` in place. The anchor is relative to the view's center.
     public mutating func setZoom(_ newZoom: CGFloat, anchor: CGPoint = .zero) {
-        let clamped = min(max(newZoom, fitZoom), Self.maximumZoom)
+        let clamped = min(max(newZoom, minimumZoom), Self.maximumZoom)
         let ratio = clamped / zoom
         offset = CGPoint(x: anchor.x - (anchor.x - offset.x) * ratio, y: anchor.y - (anchor.y - offset.y) * ratio)
         zoom = clamped
-        isFit = clamped <= fitZoom
+        isFit = abs(clamped / fitZoom - 1) < 0.0001
         clampOffset()
     }
 
     public mutating func zoomIn(anchor: CGPoint = .zero) { setZoom(zoom * Self.step, anchor: anchor) }
     public mutating func zoomOut(anchor: CGPoint = .zero) { setZoom(zoom / Self.step, anchor: anchor) }
 
-    /// Switches between fit and actual size. A picture that already fits at 100% goes to 200%, so it always does something.
+    /// Switches between fit and actual size. Goes to 200% if both are the same, so it always does something.
     public mutating func toggleFit(anchor: CGPoint = .zero) {
-        if isFit { setZoom(fitZoom < 1 ? 1 : 2, anchor: anchor) } else { fit() }
+        if isFit { setZoom(fitZoom == 1 ? 2 : 1, anchor: anchor) } else { fit() }
     }
 
     public mutating func pan(by delta: CGPoint) {
@@ -84,13 +90,13 @@ public struct Viewport: Equatable, Sendable {
 
     public mutating func resize(to size: CGSize) {
         viewSize = size
-        if isFit || zoom < fitZoom { fit() } else { clampOffset() }
+        if isFit || zoom < minimumZoom { fit() } else { clampOffset() }
     }
 
     /// Swaps the picture for another version of itself, or for its rotated self, and keeps the zoom mode.
     public mutating func setImageSize(_ size: CGSize) {
         imageSize = size
-        if isFit || zoom < fitZoom { fit() } else { clampOffset() }
+        if isFit || zoom < minimumZoom { fit() } else { clampOffset() }
     }
 
     private mutating func clampOffset() {
@@ -102,13 +108,13 @@ public struct Viewport: Equatable, Sendable {
 
     // MARK: Slider
 
-    /// The zoom slider moves evenly in powers, from fit (0) to the maximum (1).
+    /// The zoom slider moves evenly in powers, from the smallest (0) to the largest (1).
     public var sliderValue: CGFloat {
-        let range = log(Self.maximumZoom / fitZoom)
-        return range > 0 ? log(zoom / fitZoom) / range : 0
+        let range = log(Self.maximumZoom / minimumZoom)
+        return range > 0 ? log(zoom / minimumZoom) / range : 0
     }
 
     public mutating func setSliderValue(_ value: CGFloat) {
-        setZoom(fitZoom * exp(min(max(value, 0), 1) * log(Self.maximumZoom / fitZoom)))
+        setZoom(minimumZoom * exp(min(max(value, 0), 1) * log(Self.maximumZoom / minimumZoom)))
     }
 }

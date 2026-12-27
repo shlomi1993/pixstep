@@ -40,6 +40,8 @@ public final class ImageLoader: @unchecked Sendable {
     private let callbackQueue: DispatchQueue
     private let urgent = OperationQueue()
     private let background = OperationQueue()
+    /// iCloud files that are not on this Mac. They may take minutes, and must not hold up the ones that are here.
+    private let downloads = OperationQueue()
     private let state = Locked(State())
 
     /// - Parameter preview: Asked for a stand-in before pictures the user is waiting for are decoded.
@@ -55,6 +57,8 @@ public final class ImageLoader: @unchecked Sendable {
         urgent.qualityOfService = .userInteractive
         background.maxConcurrentOperationCount = prefetchWorkers
         background.qualityOfService = .userInitiated
+        downloads.maxConcurrentOperationCount = 8
+        downloads.qualityOfService = .userInitiated
     }
 
     public func cached(_ item: ImageItem) -> ImageCache.Entry? { cache.entry(for: item.version) }
@@ -75,7 +79,7 @@ public final class ImageLoader: @unchecked Sendable {
             if !job.hasStarted {
                 // New, or waiting in the background queue: move it to the front.
                 job.operation?.cancel()
-                enqueue(job, on: urgent)
+                enqueue(job, on: item.isDataless ? downloads : urgent)
             }
             return state.nextID
         }
@@ -102,6 +106,7 @@ public final class ImageLoader: @unchecked Sendable {
     public func waitUntilIdle() {
         urgent.waitUntilAllOperationsAreFinished()
         background.waitUntilAllOperationsAreFinished()
+        downloads.waitUntilAllOperationsAreFinished()
     }
 
     private func cancel(_ id: Int, key: ImageItem.Version) {
