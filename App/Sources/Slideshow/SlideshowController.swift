@@ -241,6 +241,7 @@ private final class SlideStage: NSView {
     var makeMenu: () -> NSMenu? = { nil }
     private var front = CALayer()
     private var back = CALayer()
+    private(set) var hdr = HDRLayer()
     private var player: AnimationPlayer?
     /// Set while a video is on screen.
     private(set) var playback: Playback?
@@ -307,6 +308,9 @@ private final class SlideStage: NSView {
         let scale = min(image.video == nil ? 1 : .infinity, bounds.width / image.pixelSize.width, bounds.height / image.pixelSize.height)
         let size = CGSize(width: image.pixelSize.width * scale, height: image.pixelSize.height * scale)
         let isFirst = front.contents == nil
+        let oldHDR = hdr
+        oldHDR.stopLoading()
+        hdr = HDRLayer()
         swap(&front, &back)
 
         CATransaction.begin()
@@ -316,6 +320,8 @@ private final class SlideStage: NSView {
         front.contents = image.bitmap.contents
         front.bounds = CGRect(origin: .zero, size: size)
         front.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        front.addSublayer(hdr)
+        hdr.frame = front.bounds
         front.zPosition = 1
         back.zPosition = 0
         front.opacity = 1
@@ -324,8 +330,8 @@ private final class SlideStage: NSView {
 
         let reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let transition = reducesMotion && transition != .none ? .fade : transition
-        if !isFirst, transition != .none {
-            let duration = transition == .slide ? 0.45 : 0.7
+        let duration = isFirst || transition == .none ? 0 : transition == .slide ? 0.45 : 0.7
+        if duration > 0 {
             if transition == .slide {
                 let distance = bounds.width * (forward ? 1 : -1)
                 animate(front, "position.x", from: bounds.midX + distance, to: bounds.midX, duration)
@@ -337,6 +343,9 @@ private final class SlideStage: NSView {
             }
         }
         if transition == .drift, image.video == nil { animate(front, "transform.scale", from: 1, to: 1.06, seconds + 1, timing: .linear) }
+        hdr.show(item, over: image, on: window?.screen)
+        // It stays on the old slide during the transition.
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) { oldHDR.clear() }
         let slide = front
         if let video = image.video {
             let playback = Playback()
@@ -361,6 +370,7 @@ private final class SlideStage: NSView {
 
     func stop() {
         player = nil
+        hdr.clear()
         stopVideo()
     }
 

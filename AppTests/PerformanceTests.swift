@@ -80,6 +80,25 @@ final class PerformanceTests: ViewerTestCase {
         XCTAssertLessThan(report("open a 4K video until it plays", playing).median, Self.budget(1000))
     }
 
+    /// From Finder's request until the highlights are there. The normal version shows long before that.
+    func testOpeningAnHDRPhoto() throws {
+        guard let first = try fixtures.hdr("1.jpg", .gainMapJPEG, width: 4000, height: 3000) else { throw XCTSkip("needs macOS 15") }
+        HDRLayer.headroom = { _ in 4 }
+        defer { HDRLayer.headroom = { _ in 1 } }
+        var samples: [Double] = []
+        for index in 2...6 {
+            let url = fixtures.url("\(index).jpg")
+            try FileManager.default.copyItem(at: first, to: url)
+            let start = CACurrentMediaTime()
+            app.application(NSApp, open: [url])
+            let canvas = app.viewers.last!.canvas
+            waitUntil("it lights up") { canvas.hdrLayer.contents != nil }
+            samples.append((CACurrentMediaTime() - start) * 1000)
+            app.viewers.last!.close()
+        }
+        XCTAssertLessThan(report("open a 12 MP HDR photo until it lights up", samples).median, Self.budget(600))
+    }
+
     /// The arrow key held down at the fastest macOS repeat rate, 30 per second.
     func testHoldingTheArrowKeyThroughFiveThousandPhotos() throws {
         try fixtures.many(5000, width: 4000, height: 3000, variants: 4)

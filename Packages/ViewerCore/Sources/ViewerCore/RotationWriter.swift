@@ -40,13 +40,28 @@ public enum RotationWriter {
             ?? tiff.flatMap { $0.pages.count > page ? $0.data(original, settingOrientation: orientation, ofPage: page) : nil }
         // ImageIO always changes the first page, and `source` has only the pages.
         guard patched != nil || page == 0 && tiff?.hasOtherImages != true else { throw RotationError.formatNotSupported }
-        let rotated = try patched ?? copy(source, type: type, orientation: orientation)
+        let highlights = opened.hasGainMap ? opened.highlights() : nil
+        var ways: [() -> Data?] = [
+            { copy(source, type: type, orientation: orientation) }, { HEIFRotation.data(original, settingOrientation: orientation) },
+        ]
+        // ImageIO turns some pictures without their gain map, and reports success.
+        if highlights != nil { ways.reverse() }
+        if let patched { ways = [{ patched }] }
 
-        guard var check = CGImageSourceCreateWithData(rotated as CFData, nil) else { throw RotationError.verificationFailed }
-        if tiff != nil { check = OpenedImage.pagesOnly(check, TIFFPages(rotated)) { rotated } }
-        let after = Fingerprint(check, index)
-        guard after.orientation == orientation, after.matchesContent(of: before) else { throw RotationError.verificationFailed }
-        try replace(url, with: rotated)
+        func isRight(_ data: Data) -> Bool {
+            guard var check = CGImageSourceCreateWithData(data as CFData, nil) else { return false }
+            if tiff != nil { check = OpenedImage.pagesOnly(check, TIFFPages(data)) { data } }
+            let after = Fingerprint(check, index)
+            guard after.orientation == orientation, after.matchesContent(of: before) else { return false }
+            return highlights.map { $0.isSame(as: Highlights(check, index), afterQuarterTurns: quarterTurns) } ?? true
+        }
+        var error = RotationError.failed
+        for way in ways {
+            guard let rotated = way() else { continue }
+            if isRight(rotated) { return try replace(url, with: rotated) }
+            error = .verificationFailed
+        }
+        throw error
     }
 
     /// What must not change when a file is rotated.
@@ -56,7 +71,7 @@ public enum RotationWriter {
         let width: Int
         let height: Int
         let orientation: Orientation
-        let auxiliary: [Bool]
+        let auxiliary: [String]
         let otherPages: [[Int]]
 
         init(_ source: CGImageSource, _ index: Int) {
@@ -73,10 +88,7 @@ public enum RotationWriter {
             height = own[1]
             orientation = Orientation(exif: UInt32(own[2]))
             otherPages = type == SupportedTypes.tiff ? (0..<count).filter { $0 != index }.map(numbers) : []
-            // Depth data and HDR gain maps.
-            auxiliary = [kCGImageAuxiliaryDataTypeDepth, kCGImageAuxiliaryDataTypeDisparity, kCGImageAuxiliaryDataTypeHDRGainMap].map {
-                CGImageSourceCopyAuxiliaryDataInfoAtIndex(source, index, $0) != nil
-            }
+            auxiliary = source.auxiliaryData(at: index)
         }
 
         func matchesContent(of other: Fingerprint) -> Bool {
@@ -96,14 +108,11 @@ public enum RotationWriter {
         return result
     }
 
-    private static func copy(_ source: CGImageSource, type: String, orientation: Orientation) throws -> Data {
+    private static func copy(_ source: CGImageSource, type: String, orientation: Orientation) -> Data? {
         let output = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(output, type as CFString, CGImageSourceGetCount(source), nil) else {
-            throw RotationError.failed
-        }
+        guard let destination = CGImageDestinationCreateWithData(output, type as CFString, CGImageSourceGetCount(source), nil) else { return nil }
         let options = [kCGImageDestinationOrientation: orientation.rawValue] as CFDictionary
-        guard GuardedCopyImageSource(destination, source, options) else { throw RotationError.failed }
-        return output as Data
+        return GuardedCopyImageSource(destination, source, options) ? output as Data : nil
     }
 
     private static func replace(_ url: URL, with data: Data) throws {
@@ -151,7 +160,7 @@ struct JPEGOrientationTag {
         bigEndian = found.bigEndian
     }
 
-    private static func findTag(in data: Data, tiffStart: Int, end: Int) -> (Int, Bool)? {
+    static func findTag(in data: Data, tiffStart: Int, end: Int) -> (offset: Int, bigEndian: Bool)? {
         let base = data.startIndex + tiffStart
         guard tiffStart + 8 <= end else { return nil }
         let bigEndian: Bool

@@ -61,6 +61,7 @@ public struct ImageMetadata: Equatable, Sendable {
             rows.append(Row(label: "Color", value: model + depth))
         }
         if let profile = properties[kCGImagePropertyProfileName] as? String { rows.append(Row(label: "Color profile", value: profile)) }
+        if opened.isHDR { rows.append(Row(label: "Brightness", value: "High dynamic range (HDR)")) }
         if opened.isAnimated { rows.append(Row(label: "Frames", value: "\(CGImageSourceGetCount(opened.source))")) }
         if opened.pageCount > 1 { rows.append(Row(label: "Page", value: "\(opened.page + 1) of \(opened.pageCount)")) }
         return rows

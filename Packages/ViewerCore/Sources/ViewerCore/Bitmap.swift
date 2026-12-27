@@ -60,11 +60,7 @@ public struct Bitmap: @unchecked Sendable {
     /// Draws a new bitmap. Returns nil if there is no memory for it, or if the color space cannot be drawn in.
     /// - Parameter opaque: The caller fills every pixel, so the result needs no transparency.
     init?(width: Int, height: Int, space: CGColorSpace, opaque: Bool, draw: (CGContext) -> Void) {
-        let bytesPerRow = IOSurfaceAlignProperty(kIOSurfaceBytesPerRow, width * 4)
-        let properties: [IOSurfacePropertyKey: Any] = [
-            .width: width, .height: height, .bytesPerElement: 4, .bytesPerRow: bytesPerRow, .pixelFormat: 0x4247_5241 as UInt32,
-        ]
-        guard let profile = space.copyPropertyList(), let surface = IOSurface(properties: properties) else { return nil }
+        guard let surface = Self.surface(width: width, height: height, bytesPerPixel: 4, format: 0x4247_5241) else { return nil }
         let order = CGBitmapInfo.byteOrder32Little.rawValue
         surface.lock(options: [], seed: nil)
         defer { surface.unlock(options: [], seed: nil) }
@@ -76,22 +72,49 @@ public struct Bitmap: @unchecked Sendable {
         else { return nil }
         // New surfaces are all zero, which is transparent.
         draw(context)
+        let alpha: CGImageAlphaInfo = opaque ? .noneSkipFirst : .premultipliedFirst
+        self.init(surface, space: space, bitsPerComponent: 8, info: CGBitmapInfo(rawValue: alpha.rawValue | order))
+    }
+
+    /// Lets the graphics processor fill a bitmap whose values may go beyond 1, which is plain white. They are linear, 16-bit
+    /// floating point, red first, with premultiplied alpha.
+    /// - Parameter fill: Returns false if it failed.
+    init?(brightWidth width: Int, height: Int, fill: (IOSurface, CGColorSpace) -> Bool) {
+        let space = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3)!
+        guard let surface = Self.surface(width: width, height: height, bytesPerPixel: 8, format: 0x5247_6841), fill(surface, space) else { return nil }
+        // Intel Macs can have graphics cards with memory of their own. This copies the result to where `cgImage` reads it.
+        surface.lock(options: .readOnly, seed: nil)
+        surface.unlock(options: .readOnly, seed: nil)
+        let info = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue | CGBitmapInfo.byteOrder16Little.rawValue
+        self.init(surface, space: space, bitsPerComponent: 16, info: CGBitmapInfo(rawValue: info))
+    }
+
+    private static func surface(width: Int, height: Int, bytesPerPixel: Int, format: UInt32) -> IOSurface? {
+        IOSurface(properties: [
+            .width: width, .height: height, .bytesPerElement: bytesPerPixel, .pixelFormat: format,
+            .bytesPerRow: IOSurfaceAlignProperty(kIOSurfaceBytesPerRow, width * bytesPerPixel),
+        ])
+    }
+
+    private init?(_ surface: IOSurface, space: CGColorSpace, bitsPerComponent: Int, info: CGBitmapInfo) {
+        guard let profile = space.copyPropertyList() else { return nil }
         IOSurfaceSetValue(unsafeBitCast(surface, to: IOSurfaceRef.self), kIOSurfaceColorSpace, profile)
 
         // The image keeps the surface alive.
         let owner = Unmanaged.passRetained(surface)
-        let provider = CGDataProvider(dataInfo: owner.toOpaque(), data: surface.baseAddress, size: surface.bytesPerRow * height) { info, _, _ in
+        let size = surface.bytesPerRow * surface.height
+        let provider = CGDataProvider(dataInfo: owner.toOpaque(), data: surface.baseAddress, size: size) { info, _, _ in
             info.map { Unmanaged<IOSurface>.fromOpaque($0).release() }
         }
         guard let provider else {
             owner.release()
             return nil
         }
-        let alpha: CGImageAlphaInfo = opaque ? .noneSkipFirst : .premultipliedFirst
         guard
             let image = CGImage(
-                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: surface.bytesPerRow, space: space,
-                bitmapInfo: CGBitmapInfo(rawValue: alpha.rawValue | order), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+                width: surface.width, height: surface.height, bitsPerComponent: bitsPerComponent, bitsPerPixel: bitsPerComponent * 4,
+                bytesPerRow: surface.bytesPerRow, space: space, bitmapInfo: info, provider: provider, decode: nil, shouldInterpolate: true,
+                intent: .defaultIntent)
         else { return nil }
         cgImage = image
         contents = surface

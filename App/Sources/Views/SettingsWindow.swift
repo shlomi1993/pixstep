@@ -113,6 +113,7 @@ private struct ViewingSettings: View {
     @AppStorage(Preferences.Key.rotation) private var rotation = Preferences.RotationPolicy.ask.rawValue
     @AppStorage(Preferences.Key.confirmsDelete) private var confirmsDelete = true
     @AppStorage(Preferences.Key.playsVideos) private var playsVideos = true
+    @AppStorage(Preferences.Key.showsHDR) private var showsHDR = true
 
     var body: some View {
         Form {
@@ -128,6 +129,7 @@ private struct ViewingSettings: View {
                     Text("Moves between pictures").tag(Preferences.WheelAction.browse.rawValue)
                 }
                 Toggle("Play videos automatically", isOn: $playsVideos)
+                Toggle("Show HDR pictures in full brightness", isOn: $showsHDR)
             }
             Section("Files") {
                 Picker("When I rotate a picture", selection: $rotation) {

@@ -82,7 +82,8 @@ settings, in a folder the app has never seen.
 | Printing or exporting a frame of a video, or using it as the desktop picture | Left out: these commands are about pictures | Pause and take a screenshot with ⇧⌘4 |
 | Saving a rotation of a video | The view turns, but the file is not changed | QuickTime Player can save it |
 | Printing or exporting all pages of a TIFF file at once | Left out: these commands are about one picture | They use the page on screen. Preview does all of them |
-| HDR brightness | HDR pictures are shown in standard range | None |
+| HDR in very large pictures (over 50 megapixels) and in RAW files | Tiles and camera previews are decoded in standard range | They appear in standard brightness |
+| HDR in printed, copied and exported pictures | Most formats and programs would show them wrong | They use the standard version. Save As copies the file unchanged |
 | Saving a rotation of GIF, BMP, WebP, AVIF and RAW | These cannot store it without re-encoding, or macOS cannot write it | The view turns, and a message says it was not saved. Export writes a turned copy |
 
 ## Not confirmed

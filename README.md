@@ -57,6 +57,7 @@ it, so <kbd>←</kbd> and <kbd>→</kbd> take you to its neighbors. No import, n
 - **Slide show** with three speeds, shuffle, loop and transitions. Videos play to their end.
 - **The rest of the basics**: copy, print, share, export with format and quality, save as, open with,
   set as desktop picture, reveal in Finder, camera details, full screen, keep on top.
+- **HDR pictures in full brightness**, on displays that can show it.
 - **Private.** No network code, accounts or analytics.
 
 **Pictures:** JPEG, PNG, GIF (animated), BMP, TIFF, HEIC, WebP, AVIF, JPEG XL, JPEG 2000, ICO, ICNS,
@@ -94,7 +95,7 @@ scripts/build-release.sh
 open dist
 ```
 
-This makes `dist/Pixstep-1.1.0.zip`. Unpack it and move Pixstep to Applications. Add `--dmg` to also
+This makes `dist/Pixstep-1.2.0.zip`. Unpack it and move Pixstep to Applications. Add `--dmg` to also
 get a disk image. An app you built yourself opens without a warning. To work on the code, open
 `Pixstep.xcodeproj` in Xcode and press ⌘R.
 
@@ -187,6 +188,7 @@ Measured on a 16-inch MacBook Pro (M2 Pro, 16 GB) with 12-megapixel JPEGs:
 | The same, with a folder of 5,000 pictures fully listed | 134 ms | 155 ms |
 | Show the first frame of a 4K video | 115 ms | 203 ms |
 | Open a 4K video until it plays | 266 ms | 415 ms |
+| Open an HDR photo until its highlights light up | 256 ms | 278 ms |
 | Work per picture while holding → at 30 per second | 5 ms | 15 ms |
 | Memory after stepping through 480 pictures | 540 MB | |
 | Memory for a 20,000 × 20,000 picture at actual size | 350 MB | |
@@ -200,7 +202,8 @@ that is already open.
 
 - Finder does not tell apps how a folder is currently sorted, so Pixstep starts with name order.
 - Print and Export use the page on screen of a TIFF file with several pages, and the slide show uses the first.
-- HDR pictures appear in standard brightness.
+- HDR pictures larger than 50 megapixels, and RAW files, appear in standard brightness. So does everything
+  that is printed, copied as a picture or exported.
 - Turning a video only turns the view. Printing, exporting and Set as Desktop Picture work with pictures only.
 - Export writes 8 bits per color channel. Save As copies the file unchanged.
 - After you update a build that is not signed with a Developer ID, macOS may ask for folder access
@@ -239,9 +242,9 @@ an Apple Developer account:
 xcrun notarytool store-credentials pixstep --apple-id YOU@EXAMPLE.COM --team-id TEAMID
 
 IDENTITY="Developer ID Application: Your Name (TEAMID)" scripts/build-release.sh
-xcrun notarytool submit dist/Pixstep-1.1.0.zip --keychain-profile pixstep --wait
+xcrun notarytool submit dist/Pixstep-1.2.0.zip --keychain-profile pixstep --wait
 xcrun stapler staple .dist/DerivedData/Build/Products/Release/Pixstep.app
-ditto -c -k --keepParent .dist/DerivedData/Build/Products/Release/Pixstep.app dist/Pixstep-1.1.0.zip
+ditto -c -k --keepParent .dist/DerivedData/Build/Products/Release/Pixstep.app dist/Pixstep-1.2.0.zip
 ```
 
 ## License
