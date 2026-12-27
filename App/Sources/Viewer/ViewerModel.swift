@@ -22,6 +22,7 @@ final class ViewerModel: ObservableObject {
     private static var lastID = 0
     let id: Int
     let undoManager = UndoManager()
+    let playback = Playback()
     weak var canvas: CanvasView?
 
     /// Called at once when another file becomes current, or the current one is renamed.
@@ -35,6 +36,8 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var sortOrder = PictureOrder()
     @Published private(set) var viewport = Viewport(imageSize: .zero, viewSize: .zero)
     @Published var banner: Banner?
+    /// Whether the window has the controls for playing. They appear with the first frame, or a moment before.
+    @Published private(set) var showsPlayback = false
     /// Quarter turns clockwise that are only on screen so far.
     @Published private(set) var turns = 0
 
@@ -56,6 +59,10 @@ final class ViewerModel: ObservableObject {
     init() {
         Self.lastID += 1
         id = Self.lastID
+        playback.onFailure = { [weak self] in
+            guard let self, let item = self.current else { return }
+            self.banner = .notice("“\(item.name)” can’t be played to the end. The file may be damaged.")
+        }
     }
 
     var current: ImageItem? { playlist.current }
@@ -63,6 +70,7 @@ final class ViewerModel: ObservableObject {
         if case .image(let image) = phase { return image }
         return nil
     }
+    var isVideo: Bool { image?.video != nil }
 
     // MARK: Opening
 
@@ -226,6 +234,8 @@ final class ViewerModel: ObservableObject {
     private func showCurrent() {
         request?.cancel()
         slowLoad?.cancel()
+        playback.close()
+        showsPlayback = current?.isVideo ?? false
         // Coming back to a picture whose rotation is still being written: show it the way it will be.
         turns = current.flatMap { saving[$0.url.path]?.turns } ?? 0
         if case .notice = banner { banner = nil }
@@ -266,8 +276,12 @@ final class ViewerModel: ObservableObject {
             // The canvas goes first, so that the zoom it reports belongs to the new picture.
             canvas?.display(image, item: item, turns: turns)
             phase = .image(image)
+            if let video = image.video {
+                playback.open(item, video, plays: Preferences.playsVideos) { [weak self] in self?.canvas?.show($0) }
+            }
         case .failure(let error):
             canvas?.clear()
+            showsPlayback = false
             phase = .failed(error)
         }
     }
@@ -280,7 +294,13 @@ final class ViewerModel: ObservableObject {
     private func refreshCurrent(savedTurns: Int = 0) {
         // Our own save is still running and will do this itself.
         guard let item = current, saving[item.url.path] == nil else { return }
+        // A video that is renamed, or still being recorded, goes on playing. One that was replaced starts again.
+        if playback.isShowing(item) {
+            canvas?.rename(item)
+            return prefetch()
+        }
         request?.cancel()
+        showsPlayback = item.isVideo
         request = Pictures.loader.load(item) { [weak self] event in
             MainActor.assumeIsolated {
                 guard let self, item.version == self.current?.version, case .finished(let result) = event else { return }
@@ -303,6 +323,7 @@ final class ViewerModel: ObservableObject {
         saveRotation()
         request?.cancel()
         slowLoad?.cancel()
+        playback.close()
         indexGeneration += 1
         watcher = nil
         Pictures.loader.prefetch([], owner: id)

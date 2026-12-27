@@ -84,7 +84,7 @@ final class InfoPanel {
                     .font(.system(size: 12)).padding(14)
                 }
             } else {
-                Text("No picture").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text("No file").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }

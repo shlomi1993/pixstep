@@ -6,7 +6,7 @@ import ViewerCore
 enum MainMenu {
     static func make() -> NSMenu {
         let main = NSMenu()
-        for menu in [app, file, edit, view, picture, go, window, help] {
+        for menu in [app, file, edit, view, picture, playback, go, window, help] {
             let item = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
             item.submenu = menu
             main.addItem(item)
@@ -128,6 +128,21 @@ enum MainMenu {
             ])
     }
 
+    /// Play has no shortcut here, because Space also presses buttons for people who use the keyboard only. `handleKey` takes it.
+    private static var playback: NSMenu {
+        menu(
+            "Playback",
+            [
+                item("Play", #selector(Viewer.togglePlaying(_:))),
+                item("Forward 5 Seconds", #selector(Viewer.skipForward(_:)), key(NSRightArrowFunctionKey), .option),
+                item("Back 5 Seconds", #selector(Viewer.skipBack(_:)), key(NSLeftArrowFunctionKey), .option),
+                .separator(),
+                item("Increase Volume", #selector(Viewer.volumeUp(_:))),
+                item("Decrease Volume", #selector(Viewer.volumeDown(_:))),
+                item("Mute", #selector(Viewer.toggleMuted(_:))),
+            ])
+    }
+
     private static var go: NSMenu {
         menu(
             "Go",
@@ -219,7 +234,7 @@ final class RecentFilesMenu: NSObject, NSMenuDelegate {
     }
 }
 
-/// Lists the other apps that can open the current picture.
+/// Lists the other apps that can open the current file.
 @MainActor
 final class OpenWithMenu: NSObject, NSMenuDelegate {
     static let shared = OpenWithMenu()
@@ -233,7 +248,7 @@ final class OpenWithMenu: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         guard let url = (NSApp.delegate as? AppDelegate)?.frontViewer?.model.current?.url else {
-            menu.addItem(withTitle: "No Picture", action: nil, keyEquivalent: "")
+            menu.addItem(withTitle: "No File", action: nil, keyEquivalent: "")
             return
         }
         let preferred = NSWorkspace.shared.urlForApplication(toOpen: url)

@@ -11,6 +11,7 @@ final class ChromeState: ObservableObject {
         case sort(PictureOrder)
         case openWith(URL)
         case allowFolder(URL)
+        case playback((Playback) -> Void)
     }
 
     var perform: (Command) -> Void = { _ in }
@@ -50,9 +51,9 @@ struct CommandBar: View {
                 Divider()
                 Button("Close") { chrome.perform(.close) }
             }
-            BarButton(title: "Print", id: "command.print") { chrome.perform(.print) }.disabled(model.image == nil)
+            BarButton(title: "Print", id: "command.print") { chrome.perform(.print) }.disabled(model.image == nil || model.isVideo)
             BarButton(title: "Share", id: "command.share") { chrome.perform(.share) }.disabled(!hasFile)
-            BarButton(title: "Export", id: "command.export") { chrome.perform(.export) }.disabled(model.image == nil)
+            BarButton(title: "Export", id: "command.export") { chrome.perform(.export) }.disabled(model.image == nil || model.isVideo)
             BarMenu(title: "Open") { OpenWithList(url: model.current?.url, chrome: chrome) }.disabled(!hasFile)
             Spacer(minLength: 8)
             BarMenu(title: "Sort: \(model.sortOrder.key.title)") {
@@ -283,8 +284,10 @@ struct ZoomSlider: View {
             } label: {
                 Image(systemName: "plus")
             }.accessibilityLabel("Zoom in").accessibilityIdentifier("zoom.in")
-            VerticalSlider(value: model.viewport.sliderValue, valueText: model.zoomText) { chrome.perform(.zoom(.slider($0))) }
-                .frame(width: 24, height: 134)
+            BarSlider("Zoom", id: "zoom.slider", value: model.viewport.sliderValue, valueText: model.zoomText, isVertical: true) { value, _ in
+                chrome.perform(.zoom(.slider(value)))
+            }
+            .frame(width: 24, height: 134)
             Button {
                 chrome.perform(.zoom(.zoomOut))
             } label: {
@@ -296,38 +299,100 @@ struct ZoomSlider: View {
     }
 }
 
-/// SwiftUI has no vertical slider, and a rotated one is invisible on macOS 15.
-private struct VerticalSlider: NSViewRepresentable {
+/// SwiftUI has no vertical slider, a rotated one is invisible on macOS 15, and none of them say when the mouse button is released.
+private struct BarSlider: NSViewRepresentable {
+    let label: String
+    let id: String
     let value: CGFloat
     let valueText: String
-    let onChange: (CGFloat) -> Void
+    let isVertical: Bool
+    /// The new value, and whether the user has let go of the slider.
+    let onChange: (CGFloat, Bool) -> Void
+
+    init(_ label: String, id: String, value: CGFloat, valueText: String, isVertical: Bool = false, onChange: @escaping (CGFloat, Bool) -> Void) {
+        self.label = label
+        self.id = id
+        self.value = value
+        self.valueText = valueText
+        self.isVertical = isVertical
+        self.onChange = onChange
+    }
 
     final class Target: NSObject {
-        var onChange: (CGFloat) -> Void = { _ in }
-        @objc func changed(_ slider: NSSlider) { onChange(slider.doubleValue) }
+        var onChange: (CGFloat, Bool) -> Void = { _, _ in }
+        @objc func changed(_ slider: NSSlider) {
+            let event = NSApp.currentEvent?.type
+            onChange(slider.doubleValue, event != .leftMouseDown && event != .leftMouseDragged)
+        }
     }
 
     func makeCoordinator() -> Target { Target() }
 
     func makeNSView(context: Context) -> NSSlider {
         let slider = NSSlider(value: value, minValue: 0, maxValue: 1, target: context.coordinator, action: #selector(Target.changed(_:)))
-        slider.isVertical = true
+        slider.isVertical = isVertical
         slider.controlSize = .small
-        slider.setAccessibilityLabel("Zoom")
-        slider.setAccessibilityIdentifier("zoom.slider")
+        slider.setAccessibilityLabel(label)
+        slider.setAccessibilityIdentifier(id)
         return slider
     }
 
     func updateNSView(_ slider: NSSlider, context: Context) {
         context.coordinator.onChange = onChange
+        slider.isEnabled = context.environment.isEnabled
         slider.doubleValue = value
         slider.setAccessibilityValueDescription(valueText)
     }
 }
 
+// MARK: - Playback bar
+
+/// Play, position and sound. A strip above the control bar while a video is open.
+struct PlaybackBar: View {
+    @ObservedObject var playback: Playback
+    let chrome: ChromeState
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let colors = BarColors(scheme: scheme)
+        let (time, duration) = (VideoInfo.text(for: playback.time), VideoInfo.text(for: playback.duration))
+        let isSilent = playback.isMuted || playback.volume == 0
+        HStack(spacing: 8) {
+            IconButton(
+                playback.isPlaying ? "pause.fill" : "play.fill", playback.isPlaying ? "Pause (Space)" : "Play (Space)", "playback.play", colors.icon
+            ) { perform { $0.togglePlaying() } }
+            Text(time).frame(minWidth: 34, alignment: .trailing).accessibilityLabel("Elapsed").accessibilityValue(time).accessibilityIdentifier("playback.time")
+            BarSlider(
+                "Position", id: "playback.position", value: playback.duration > 0 ? playback.time / playback.duration : 0, valueText: "\(time) of \(duration)"
+            ) {
+                value, isFinished in perform { $0.scrub(to: value * $0.duration, isFinished: isFinished) }
+            }
+            Text(duration).frame(minWidth: 34, alignment: .leading).accessibilityLabel("Length").accessibilityValue(duration).accessibilityIdentifier(
+                "playback.duration")
+            IconButton(isSilent ? "speaker.slash.fill" : "speaker.wave.2.fill", isSilent ? "Unmute (M)" : "Mute (M)", "playback.mute", colors.icon) {
+                perform { $0.toggleMuted() }
+            }.disabled(!playback.hasSound)
+            BarSlider(
+                "Volume", id: "playback.volume", value: playback.isMuted ? 0 : playback.volume,
+                valueText: playback.isMuted ? "Muted" : "\(Int((playback.volume * 100).rounded()))%"
+            ) { value, _ in perform { $0.setVolume(value) } }.frame(width: 72).disabled(!playback.hasSound)
+        }
+        .font(.system(size: 11.5).monospacedDigit()).foregroundStyle(colors.text)
+        .disabled(playback.duration == 0)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(VisualEffect(material: .headerView))
+        .overlay(alignment: .top) { colors.line.opacity(0.6).frame(height: 1) }
+        // Time runs to the right, like the arrow keys, in right-to-left languages too.
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func perform(_ action: @escaping (Playback) -> Void) { chrome.perform(.playback(action)) }
+}
+
 // MARK: - Messages
 
-/// Shown instead of a picture: nothing open, loading, or a file that cannot be displayed.
+/// Shown instead of a picture or video: nothing open, loading, or a file that cannot be displayed.
 struct MessageView: View {
     @ObservedObject var model: ViewerModel
     let chrome: ChromeState
@@ -339,13 +404,16 @@ struct MessageView: View {
             case .loading: ProgressView().controlSize(.small)
             case .empty:
                 Image(systemName: "photo.on.rectangle").font(.system(size: 44, weight: .light)).foregroundStyle(.tertiary)
-                Text(model.playlist.source == .selection ? "Open a picture, or drop one here." : "There are no pictures in this folder.").foregroundStyle(
-                    .secondary)
+                Text(model.playlist.source == .selection ? "Open a picture or video, or drop one here." : "There are no pictures or videos in this folder.")
+                    .foregroundStyle(.secondary)
                 Button("Open…") { chrome.perform(.open) }.padding(.top, 4)
             case .failed(let error):
-                Image(systemName: "photo.badge.exclamationmark").font(.system(size: 40, weight: .light)).foregroundStyle(.tertiary)
-                Text("Pixstep can’t display this picture.").font(.headline)
-                Text(error.explanation).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                let isVideo = model.current?.isVideo ?? false
+                Image(systemName: isVideo ? "video.slash" : "photo.badge.exclamationmark").font(.system(size: 40, weight: .light)).foregroundStyle(.tertiary)
+                Text(isVideo ? "Pixstep can’t play this video." : "Pixstep can’t display this picture.").font(.headline)
+                Text(error == .unreadable && isVideo ? "The file is damaged or protected, or macOS can’t play its format." : error.explanation).foregroundStyle(
+                    .secondary
+                ).multilineTextAlignment(.center)
             }
         }
         .padding(30)
@@ -376,7 +444,7 @@ struct BannerView: View {
             switch model.banner {
             case .folderDenied(let folder):
                 Image(systemName: "lock.fill")
-                Text("macOS is not letting Pixstep see the other pictures in “\(folder.lastPathComponent)”.").lineLimit(1).truncationMode(.middle)
+                Text("macOS is not letting Pixstep see the other files in “\(folder.lastPathComponent)”.").lineLimit(1).truncationMode(.middle)
                 Button("Allow Access…") { chrome.perform(.allowFolder(folder)) }.accessibilityIdentifier("banner.allow")
             case .notice(let text):
                 Image(systemName: "info.circle.fill")

@@ -44,7 +44,10 @@ private struct GeneralSettings: View {
     @AppStorage(Preferences.Key.quitsWithLastWindow) private var quits = true
     @State private var sortKey = Preferences.sorting.defaultOrder.key
     @State private var ascending = Preferences.sorting.defaultOrder.ascending
-    @State private var defaultViewerMessage = ""
+    @State private var defaultViewerMessage: [String: String] = [:]
+
+    private static let pictures: [UTType] = [.jpeg, .png, .gif, .bmp, .tiff, .heic, .webP]
+    private static let videos: [UTType] = [.mpeg4Movie, .quickTimeMovie, .avi, .mpeg] + [UTType("com.apple.m4v-video")].compactMap { $0 }
 
     var body: some View {
         Form {
@@ -58,16 +61,15 @@ private struct GeneralSettings: View {
                 LabeledContent("Folders you sorted yourself") { Button("Use This Order Everywhere") { Preferences.sorting.forgetFolders() } }
             }
             Section("Windows") {
-                Picker("Open pictures in", selection: $reusesWindow) {
+                Picker("Open files in", selection: $reusesWindow) {
                     Text("A new window").tag(false)
                     Text("The same window").tag(true)
                 }
                 Toggle("Quit when the last window closes", isOn: $quits)
             }
             Section("Default viewer") {
-                LabeledContent(defaultViewerMessage.isEmpty ? "Open pictures with Pixstep from Finder" : defaultViewerMessage) {
-                    Button("Make Default…", action: makeDefault).accessibilityIdentifier("settings.makeDefault")
-                }
+                makeDefaultRow("pictures", Self.pictures)
+                makeDefaultRow("videos", Self.videos)
             }
         }
         .onChange(of: sortKey) { saveSort() }
@@ -76,9 +78,15 @@ private struct GeneralSettings: View {
 
     private func saveSort() { Preferences.sorting.defaultOrder = PictureOrder(sortKey, ascending: ascending) }
 
+    private func makeDefaultRow(_ what: String, _ types: [UTType]) -> some View {
+        LabeledContent(defaultViewerMessage[what] ?? "Open \(what) with Pixstep from Finder") {
+            Button("Make Default…") { makeDefault(what, types) }.accessibilityLabel("Make Pixstep the default for \(what)")
+                .accessibilityIdentifier("settings.makeDefault.\(what)")
+        }
+    }
+
     /// macOS asks the user to confirm.
-    private func makeDefault() {
-        let types: [UTType] = [.jpeg, .png, .gif, .bmp, .tiff, .heic, .webP]
+    private func makeDefault(_ what: String, _ types: [UTType]) {
         var failures = 0
         let group = DispatchGroup()
         for type in types {
@@ -91,7 +99,8 @@ private struct GeneralSettings: View {
             }
         }
         group.notify(queue: .main) {
-            defaultViewerMessage = failures == 0 ? "Pixstep is now the default viewer" : "\(types.count - failures) of \(types.count) picture types changed"
+            defaultViewerMessage[what] =
+                failures == 0 ? "Pixstep now opens your \(what)" : "\(types.count - failures) of \(types.count) types of \(what) changed"
         }
     }
 }
@@ -103,6 +112,7 @@ private struct ViewingSettings: View {
     @AppStorage(Preferences.Key.wheel) private var wheel = Preferences.WheelAction.zoom.rawValue
     @AppStorage(Preferences.Key.rotation) private var rotation = Preferences.RotationPolicy.ask.rawValue
     @AppStorage(Preferences.Key.confirmsDelete) private var confirmsDelete = true
+    @AppStorage(Preferences.Key.playsVideos) private var playsVideos = true
 
     var body: some View {
         Form {
@@ -117,6 +127,7 @@ private struct ViewingSettings: View {
                     Text("Zooms").tag(Preferences.WheelAction.zoom.rawValue)
                     Text("Moves between pictures").tag(Preferences.WheelAction.browse.rawValue)
                 }
+                Toggle("Play videos automatically", isOn: $playsVideos)
             }
             Section("Files") {
                 Picker("When I rotate a picture", selection: $rotation) {
@@ -124,7 +135,7 @@ private struct ViewingSettings: View {
                     Text("Save it to the file, without loss").tag(Preferences.RotationPolicy.save.rawValue)
                     Text("Only turn the view").tag(Preferences.RotationPolicy.viewOnly.rawValue)
                 }
-                Toggle("Ask before moving a picture to the Trash", isOn: $confirmsDelete)
+                Toggle("Ask before moving a file to the Trash", isOn: $confirmsDelete)
             }
         }
     }
