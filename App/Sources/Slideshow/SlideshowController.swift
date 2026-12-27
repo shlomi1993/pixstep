@@ -96,7 +96,7 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
                         image, item: item, transition: Preferences.slideshowTransition, forward: forward, seconds: Preferences.slideshowSpeed.seconds,
                         plays: self.isPlaying)
                     self.stage.playback?.onEnd = { [weak self] in self?.videoEnded() }
-                    self.stage.playback?.onFailure = { [weak self] in self?.videoEnded() }
+                    self.stage.playback?.onFailure = { [weak self] in self?.videoFailed() }
                     self.schedule()
                 case .failure:
                     // Skip it. If nothing can be displayed, stop instead of searching forever.
@@ -114,6 +114,13 @@ final class SlideshowController: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     private func videoEnded() { if isPlaying, !hasEnded { next() } }
+
+    /// Its first frame could be read, so that stays on screen like a picture.
+    private func videoFailed() {
+        guard !hasEnded else { return }
+        stage.stopVideo()
+        schedule()
+    }
 
     /// Pictures stay for the chosen time. Videos play to their end.
     private func schedule() {
@@ -295,8 +302,7 @@ private final class SlideStage: NSView {
         setAccessibilityLabel(item.name)
         player = nil
         // Its last frame stays on the old slide during the transition.
-        playback?.close()
-        playback = nil
+        stopVideo()
         // Fit the screen, but do not blow small pictures up beyond one pixel per point. Videos fill it.
         let scale = min(image.video == nil ? 1 : .infinity, bounds.width / image.pixelSize.width, bounds.height / image.pixelSize.height)
         let size = CGSize(width: image.pixelSize.width * scale, height: image.pixelSize.height * scale)
@@ -355,7 +361,12 @@ private final class SlideStage: NSView {
 
     func stop() {
         player = nil
+        stopVideo()
+    }
+
+    func stopVideo() {
         playback?.close()
+        playback = nil
     }
 
     private func animate(
