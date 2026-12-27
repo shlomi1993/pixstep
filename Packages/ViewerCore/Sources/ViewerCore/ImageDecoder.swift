@@ -18,6 +18,9 @@ public struct DecodedImage: @unchecked Sendable {
     public let orientation: Orientation
     public let typeIdentifier: String
     public let isAnimated: Bool
+    /// Counted from 0. Only TIFF files have more than one page.
+    public let page: Int
+    public let pageCount: Int
     /// Set if this is the first frame of a video.
     public let video: VideoInfo?
 
@@ -29,6 +32,8 @@ public struct DecodedImage: @unchecked Sendable {
         orientation = file.orientation
         typeIdentifier = file.typeIdentifier
         isAnimated = file.isAnimated
+        page = file.page
+        pageCount = file.pageCount
         video = nil
     }
 
@@ -42,6 +47,8 @@ public struct DecodedImage: @unchecked Sendable {
         self.orientation = orientation
         self.typeIdentifier = typeIdentifier
         self.isAnimated = isAnimated
+        page = 0
+        pageCount = 1
         self.video = video
     }
 
@@ -69,15 +76,17 @@ public struct ImageDecoder: Sendable {
         size.width * size.height <= CGFloat(fullDecodeLimit) && max(size.width, size.height) <= CGFloat(fullDecodeMaxSide)
     }
 
-    /// - Parameter maxPixel: The longest side wanted, or nil for full size. Pictures only slightly larger are decoded
-    ///   in full, because that is faster than resizing and makes zooming sharp at once.
-    public func decode(_ url: URL, maxPixel: Int?) throws -> DecodedImage {
+    /// - Parameters:
+    ///   - page: Counted from 0. The last page is used if there are fewer.
+    ///   - maxPixel: The longest side wanted, or nil for full size. Pictures only slightly larger are decoded
+    ///     in full, because that is faster than resizing and makes zooming sharp at once.
+    public func decode(_ url: URL, page: Int = 0, maxPixel: Int?) throws -> DecodedImage {
         if SupportedTypes.identifier(forExtension: url.pathExtension) == SupportedTypes.svg {
             try Self.checkFile(url)
             guard let image = renderVector?(url, maxPixel ?? 4096) else { throw DecodeError.unreadable }
             return image
         }
-        let opened = try OpenedImage(url)
+        let opened = try OpenedImage(url, page: page)
         var target = opened.longestSide
         if let maxPixel, Double(target) > Double(maxPixel) * 1.5 || !Self.canDecodeInFull(opened.storedSize) { target = min(target, maxPixel) }
 
@@ -99,8 +108,10 @@ public struct ImageDecoder: Sendable {
     }
 
     /// The small preview many cameras embed, if there is one. Takes a few milliseconds even for very large files.
-    public func embeddedPreview(_ url: URL) -> DecodedImage? {
-        guard let opened = try? OpenedImage(url), opened.storedSize != .zero, let image = opened.thumbnail(maxPixel: 1024, mode: nil) else { return nil }
+    public func embeddedPreview(_ url: URL, page: Int = 0) -> DecodedImage? {
+        guard let opened = try? OpenedImage(url, page: page), opened.storedSize != .zero, let image = opened.thumbnail(maxPixel: 1024, mode: nil) else {
+            return nil
+        }
         // Some cameras pad the preview with black bars to a different shape. That would flash on screen, so skip it.
         let size = opened.orientation.orientedSize(opened.storedSize)
         guard abs((CGFloat(image.width) / CGFloat(image.height)) / (size.width / size.height) - 1) < 0.02 else { return nil }
@@ -118,6 +129,9 @@ public struct ImageDecoder: Sendable {
 /// A picture file that was opened and has at least one readable frame header.
 struct OpenedImage {
     let source: CGImageSource
+    let page: Int
+    /// 1 for everything but TIFF.
+    let pageCount: Int
     let index: Int
     let storedSize: CGSize
     let orientation: Orientation
@@ -126,15 +140,23 @@ struct OpenedImage {
     var longestSide: Int { storedSize == .zero ? 16384 : Int(max(storedSize.width, storedSize.height)) }
     var isAnimated: Bool { AnimationInfo.isAnimated(source) }
 
-    init(_ url: URL) throws {
+    init(_ url: URL, page: Int = 0) throws {
         try ImageDecoder.checkFile(url)
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, options), let type = CGImageSourceGetType(source) as String?,
+        guard var source = CGImageSourceCreateWithURL(url as CFURL, options), let type = CGImageSourceGetType(source) as String?,
             CGImageSourceGetCount(source) > 0
         else { throw DecodeError.unreadable }
-        self.source = source
         typeIdentifier = type
-        index = Self.bestIndex(source, type: type)
+        if type == SupportedTypes.tiff {
+            source = Self.pagesOnly(source, TIFFPages(url)) { try? Data(contentsOf: url) }
+            pageCount = CGImageSourceGetCount(source)
+            self.page = min(max(page, 0), pageCount - 1)
+            index = self.page
+        } else {
+            (self.page, pageCount) = (0, 1)
+            index = Self.bestIndex(source, type: type)
+        }
+        self.source = source
         let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any] ?? [:]
         let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue ?? 0
         let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue ?? 0
@@ -158,6 +180,12 @@ struct OpenedImage {
         options[kCGImageSourceCreateThumbnailFromImageIfAbsent] = false
         if let mode { options[mode] = true }
         return CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary)
+    }
+
+    /// Leaves out the reduced copies that some programs store along with a page.
+    static func pagesOnly(_ source: CGImageSource, _ file: TIFFPages?, data: () -> Data?) -> CGImageSource {
+        guard let file, file.hasOtherImages, let data = data() else { return source }
+        return CGImageSourceCreateWithData(file.pagesOnly(data) as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) ?? source
     }
 
     /// Icon files hold the same picture in several sizes. Everything else uses the main picture.

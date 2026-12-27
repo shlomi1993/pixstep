@@ -7,10 +7,12 @@ enum Pictures {
 
     static let loader = ImageLoader(
         // A stand-in is only worth it where decoding takes noticeably long.
-        preview: { item in !item.isVideo && item.size > 12_000_000 || SupportedTypes.isRAW(item.typeIdentifier) ? decoder.embeddedPreview(item.url) : nil },
+        preview: { item in
+            !item.isVideo && item.size > 12_000_000 || SupportedTypes.isRAW(item.typeIdentifier) ? decoder.embeddedPreview(item.url, page: item.page) : nil
+        },
         decode: { item in
             let size = displayPixels.withLock { $0 }
-            return item.isVideo ? try VideoFile.firstFrame(item.url, maxPixel: size) : try decoder.decode(item.url, maxPixel: size)
+            return item.isVideo ? try VideoFile.firstFrame(item.url, maxPixel: size) : try decoder.decode(item.url, page: item.page, maxPixel: size)
         })
 
     /// The longest side of the largest attached display. Pictures are decoded to about this size.

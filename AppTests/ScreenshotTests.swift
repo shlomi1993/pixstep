@@ -38,6 +38,22 @@ final class ScreenshotTests: ViewerTestCase {
         waitUntil("\(name) is taken") { !FileManager.default.fileExists(atPath: request.path) }
     }
 
+    /// A sheet of paper with a title and lines where the text would be.
+    private static func scan(page: Int) -> CGImage {
+        let size = NSSize(width: 1240, height: 1754)
+        let image = NSImage(size: size, flipped: true) { _ in
+            NSColor(white: 0.99, alpha: 1).setFill()
+            NSRect(origin: .zero, size: size).fill()
+            "Page \(page)".draw(at: NSPoint(x: 140, y: 130), withAttributes: [.font: NSFont.systemFont(ofSize: 64, weight: .semibold)])
+            NSColor(white: 0.72, alpha: 1).setFill()
+            for line in 0..<28 where line % 7 != 6 {
+                NSRect(x: 140, y: 290 + Double(line) * 46, width: line % 7 == 5 ? 520 : 960 - Double(line * 37 % 90), height: 14).fill()
+            }
+            return true
+        }
+        return image.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+    }
+
     func testPose() throws {
         let size = NSSize(width: 1000, height: 720)
         for (appearance, name) in [(NSAppearance.Name.aqua, "light"), (.darkAqua, "dark")] {
@@ -65,6 +81,14 @@ final class ScreenshotTests: ViewerTestCase {
         waitUntil("the player is ready") { self.model.playback.player != nil }
         model.playback.seek(to: 15.2)
         try photograph(viewer.window!, "video")
+        viewer.close()
+
+        let folder = try Fixtures(name: "Scans")
+        defer { folder.remove() }
+        open(folder.tiff("contract.tif", (1...5).map { .init(Self.scan(page: $0)) }), size: size)
+        viewer.goToNextPage(nil)
+        settle()
+        try photograph(viewer.window!, "pages")
         viewer.close()
         open(fixtures.url("beach 11.jpg"), size: size)
 

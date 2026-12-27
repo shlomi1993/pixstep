@@ -48,6 +48,7 @@ the slide show.
 | Fit and actual size | One button that switches between "Fit to window" and "Actual size" | [S], [P] | [Microsoft Q&A][fit] |
 | Small pictures | Shown at 100%, not enlarged | [S], for XP | [Wikipedia][wp] |
 | Background | `#EEF3FA`, changeable only in the registry | [S] | [Winaero][bg] |
+| TIFF with several pages | A counter such as "Page 1/24" at the bottom, with Next buttons | [S], weak | A user report on the [Adobe forum][tiff] |
 | Animated GIF | Shows only the first frame | [S] | [Wikipedia][wp] |
 | EXIF orientation | Ignored. Windows 8 was the first to honor it | [S] | [Impulse Adventure][exif], [HTC support][htc] |
 | Rotate | Rewrites the file; the tester closed the window to make it save | [S] | [Test on Unique Photo][rot] |
@@ -158,6 +159,8 @@ AVIF, JPEG XL, JPEG 2000, PSD and the camera RAW formats.
 | 20,000 × 20,000 JPEG, downsampled to 4096 px | 754 ms, 260 MB peak |
 | The same file, decoded in full | 1,672 ms, **4,585 MB** peak |
 | The same file, one 2048 px region (crop first, then draw) | 194 ms, **37 MB** peak |
+| Reach every page of a TIFF file that also has reduced copies | ImageIO counts only the pages but numbers all images, so it shows a copy and never the last page. Unlinking the copies in memory fixes both |
+| Change the orientation tag of one TIFF page | ImageIO always changes the first page |
 | Change the orientation tag without touching pixels | Works for JPEG, PNG, TIFF, HEIC. ImageIO refuses for GIF, BMP, AVIF |
 
 Three conclusions: prefetch in parallel, never decode a very large picture in full, and save
@@ -215,13 +218,14 @@ The two open items are listed in the [parity report](parity.md#not-possible-or-l
 **Could**
 
 - [x] Always on top, set as desktop picture, SVG
-- [ ] Paging through multi-page TIFF files
+- [x] Paging through multi-page TIFF files
 - [ ] HDR display
 
 [wp]: https://en.wikipedia.org/wiki/Windows_Photo_Viewer
 [wp-shot]: https://en.wikipedia.org/wiki/File:Windows_Photo_Viewer.png
 [keys]: https://blogs.heysayanbro.com/2016/07/list-of-all-shortcut-keys-of-windows-7.html
 [multi]: https://www.winhelponline.com/blog/windows-photo-viewer-instances-multiple-files-previewed-windows-10/
+[tiff]: https://community.adobe.com/t5/Photoshop/Multiple-Pages-in-one-TIF-file/m-p/4722436
 [order]: https://www.elevenforum.com/t/way-to-get-photo-viewer-to-scroll-in-same-order-of-folder.22069/
 [windows]: https://forums.anandtech.com/threads/disable-multiple-windows-of-photo-viewer.2376841/post-36234786
 [wheel]: https://learn.microsoft.com/en-us/answers/a/4221015

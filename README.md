@@ -125,6 +125,10 @@ From Terminal: `open -a Pixstep picture.jpg`, or `open -a Pixstep ~/Pictures/Hol
 | <kbd>↑</kbd> <kbd>↓</kbd> | Volume, unless the video is zoomed in |
 | <kbd>M</kbd> | Mute |
 
+| TIFF with several pages | |
+|---|---|
+| <kbd>⌥ →</kbd> <kbd>⌥ ←</kbd> | Next, previous page |
+
 | View | |
 |---|---|
 | <kbd>⌘ +</kbd> <kbd>⌘ −</kbd> | Zoom in, out (also <kbd>+</kbd> <kbd>−</kbd>, the wheel, or ⌘-scroll) |
@@ -195,7 +199,7 @@ that is already open.
 ## Known limitations
 
 - Finder does not tell apps how a folder is currently sorted, so Pixstep starts with name order.
-- TIFF files with several pages show only the first.
+- Print and Export use the page on screen of a TIFF file with several pages, and the slide show uses the first.
 - HDR pictures appear in standard brightness.
 - Turning a video only turns the view. Printing, exporting and Set as Desktop Picture work with pictures only.
 - Export writes 8 bits per color channel. Save As copies the file unchanged.

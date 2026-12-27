@@ -22,8 +22,8 @@ public final class RegionDecoder: @unchecked Sendable {
     private let opened: OpenedImage
     private let reduced = Locked<[Int: CGImage]>([:])
 
-    public init?(url: URL) {
-        guard let opened = try? OpenedImage(url), opened.storedSize != .zero else { return nil }
+    public init?(url: URL, page: Int = 0) {
+        guard let opened = try? OpenedImage(url, page: page), opened.storedSize != .zero else { return nil }
         self.opened = opened
         storedSize = opened.storedSize
         orientation = opened.orientation

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 public enum SupportedTypes {
     /// Drawn by the app with NSImage, because ImageIO cannot read it.
     public static let svg = "public.svg-image"
+    static let tiff = "public.tiff"
 
     /// Readable by ImageIO, but not something people expect in a photo viewer: GPU texture containers.
     private static let excluded: Set<String> = [

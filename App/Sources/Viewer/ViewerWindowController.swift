@@ -137,6 +137,10 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case (49, []):
             if !isVideo { goToNext(nil) } else if !event.isARepeat { togglePlaying(nil) }
         case (49, .shift): goToPrevious(nil)
+        case (124, .option) where model.pageCount > 1: goToNextPage(nil)
+        case (123, .option) where model.pageCount > 1: goToPreviousPage(nil)
+        case (124, .option) where isVideo: skipForward(nil)
+        case (123, .option) where isVideo: skipBack(nil)
         case (115, []): goToFirst(nil)
         case (119, []): goToLast(nil)
         case (126, []): if !canvas.pan(x: 0, y: -80), isVideo { volumeUp(nil) }
@@ -165,6 +169,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
     @objc func goToPrevious(_ sender: Any?) { model.move(.previous) }
     @objc func goToFirst(_ sender: Any?) { model.move(.first) }
     @objc func goToLast(_ sender: Any?) { model.move(.last) }
+    @objc func goToNextPage(_ sender: Any?) { model.movePage(by: 1) }
+    @objc func goToPreviousPage(_ sender: Any?) { model.movePage(by: -1) }
     @objc func zoomToFit(_ sender: Any?) { canvas.zoom(.fit) }
     @objc func zoomToActualSize(_ sender: Any?) { canvas.zoom(.actualSize) }
     @objc func zoomIn(_ sender: Any?) { canvas.zoom(.zoomIn) }
@@ -208,6 +214,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
         switch command {
         case .previous: goToPrevious(nil)
         case .next: goToNext(nil)
+        case .previousPage: goToPreviousPage(nil)
+        case .nextPage: goToNextPage(nil)
         case .slideshow: startSlideshow(nil)
         case .rotateLeft: rotateLeft(nil)
         case .rotateRight: rotateRight(nil)
@@ -255,6 +263,8 @@ final class ViewerWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case #selector(goToNext(_:)): return model.canGoNext
         case #selector(goToPrevious(_:)): return model.canGoPrevious
         case #selector(goToFirst(_:)), #selector(goToLast(_:)): return model.playlist.count > 1
+        case #selector(goToNextPage(_:)): return model.canGoToNextPage
+        case #selector(goToPreviousPage(_:)): return model.canGoToPreviousPage
         case #selector(zoomToFit(_:)): return hasImage && !model.viewport.isFit
         case #selector(zoomToActualSize(_:)): return hasImage && model.viewport.zoom != 1
         case #selector(zoomIn(_:)): return hasImage && model.viewport.zoom < Viewport.maximumZoom

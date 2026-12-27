@@ -20,9 +20,9 @@ settings, in a folder the app has never seen.
 | ![Best fit in light mode](images/viewer-light.png) | ![Best fit in dark mode](images/viewer-dark.png) |
 | ![Actual size in light mode](images/zoomed-light.png) | ![Actual size in dark mode](images/zoomed-dark.png) |
 
-| Slide show, controls visible | Settings | A damaged file | A video |
-|---|---|---|---|
-| ![Slide show](images/slideshow.png) | ![Settings](images/settings.png) | ![Message for a damaged file](images/error.png) | ![A video with the playback bar](images/video.png) |
+| Slide show, controls visible | Settings | A damaged file | A video | A TIFF file with pages |
+|---|---|---|---|---|
+| ![Slide show](images/slideshow.png) | ![Settings](images/settings.png) | ![Message for a damaged file](images/error.png) | ![A video with the playback bar](images/video.png) | ![A scanned document with the page bar](images/pages.png) |
 
 | Part of the window | Windows 7 | Pixstep | Match |
 |---|---|---|---|
@@ -43,6 +43,7 @@ settings, in a folder the app has never seen.
 - Large pictures are fitted to the window. Small ones are shown at 100% and never enlarged.
 - One button switches between fit and actual size, and a slider opens above the magnifier.
 - The mouse wheel zooms. The side buttons go back and forward.
+- A TIFF file with several pages has a page counter and buttons at the bottom.
 - The window keeps its size when the picture changes, and reopens where it was.
 - A rotation is written to the file when you move on, not at once.
 - The slide show is full screen, with Play, Pause, Next, Back, Shuffle, Loop, three speeds and Exit in
@@ -80,7 +81,7 @@ settings, in a folder the app has never seen.
 | MKV, WebM, WMV and FLV videos | macOS has no decoder for them, and adding one means a large third-party library | They are left out of the list. Opened by name, a message explains why |
 | Printing or exporting a frame of a video, or using it as the desktop picture | Left out: these commands are about pictures | Pause and take a screenshot with ⇧⌘4 |
 | Saving a rotation of a video | The view turns, but the file is not changed | QuickTime Player can save it |
-| Pages of a TIFF file | Only the first page is shown | Preview |
+| Printing or exporting all pages of a TIFF file at once | Left out: these commands are about one picture | They use the page on screen. Preview does all of them |
 | HDR brightness | HDR pictures are shown in standard range | None |
 | Saving a rotation of GIF, BMP, WebP, AVIF and RAW | These cannot store it without re-encoding, or macOS cannot write it | The view turns, and a message says it was not saved. Export writes a turned copy |
 

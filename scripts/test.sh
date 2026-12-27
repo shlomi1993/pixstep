@@ -30,7 +30,7 @@ if [[ "$mode" != "--ui-only" ]]; then
     # Each group runs in its own process with its own settings and temporary folders.
     run core ViewerCoreTests &
     run app-browsing PixstepTests/BrowsingTests PixstepTests/LiveFolderTests &
-    run app-canvas PixstepTests/CanvasTests &
+    run app-canvas PixstepTests/CanvasTests PixstepTests/PageTests &
     run app-files PixstepTests/RobustnessTests PixstepTests/SlideshowTests &
     run app-actions PixstepTests/RotationTests PixstepTests/FileActionTests &
     run app-video PixstepTests/VideoTests &
