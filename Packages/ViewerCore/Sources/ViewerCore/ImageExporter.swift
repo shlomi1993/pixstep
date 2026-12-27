@@ -27,16 +27,18 @@ public enum ExportError: Error { case unreadable, cannotWrite }
 /// Writes copies of a picture. A file that is being replaced stays as it was until the new one is complete.
 public enum ImageExporter {
     /// Copies a file as it is, without re-encoding.
-    /// - Parameter quarterTurns: A rotation that exists only on screen, to store in the copy.
+    /// - Parameters:
+    ///   - page: The one that was turned.
+    ///   - quarterTurns: A rotation that exists only on screen, to store in the copy.
     /// - Returns: False if the format cannot store the rotation, so the copy has the original's.
     @discardableResult
-    public static func copy(_ source: URL, to target: URL, quarterTurns: Int) throws -> Bool {
+    public static func copy(_ source: URL, to target: URL, page: Int = 0, quarterTurns: Int) throws -> Bool {
         let manager = FileManager.default
         let temporary = target.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).tmp")
         defer { try? manager.removeItem(at: temporary) }
         // A copy of a link would only be another link.
         try manager.copyItem(at: source.resolvingSymlinksInPath(), to: temporary)
-        let isTurned = quarterTurns % 4 == 0 || (try? RotationWriter.rotate(temporary, quarterTurns: quarterTurns)) != nil
+        let isTurned = quarterTurns % 4 == 0 || (try? RotationWriter.rotate(temporary, page: page, quarterTurns: quarterTurns)) != nil
         if manager.fileExists(atPath: target.path) {
             _ = try manager.replaceItemAt(target, withItemAt: temporary, options: .usingNewMetadataOnly)
         } else {
@@ -59,7 +61,7 @@ public enum ImageExporter {
         guard let prepared = render(image.cgImage, quarterTurns: quarterTurns, keepsAlpha: format.hasAlpha),
             let destination = CGImageDestinationCreateWithData(data, format.typeIdentifier as CFString, 1, nil)
         else { throw ExportError.unreadable }
-        var properties = source.flatMap(metadata) ?? [:]
+        var properties = source.flatMap { metadata($0, page: image.page) } ?? [:]
         if format.hasQuality { properties[kCGImageDestinationLossyCompressionQuality] = quality }
         CGImageDestinationAddImage(destination, prepared, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { throw ExportError.cannotWrite }
@@ -90,12 +92,10 @@ public enum ImageExporter {
         return context.makeImage()
     }
 
-    private static func metadata(_ url: URL) -> [CFString: Any]? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-            var properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        else {
-            return nil
-        }
+    private static func metadata(_ url: URL, page: Int) -> [CFString: Any]? {
+        guard let opened = try? OpenedImage(url, page: page),
+            var properties = CGImageSourceCopyPropertiesAtIndex(opened.source, opened.index, nil) as? [CFString: Any]
+        else { return nil }
         // The pixels are already upright.
         properties[kCGImagePropertyOrientation] = 1
         if var tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {

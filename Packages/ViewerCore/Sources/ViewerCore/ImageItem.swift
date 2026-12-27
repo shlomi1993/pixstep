@@ -19,6 +19,7 @@ public struct ImageItem: Hashable, Sendable, Identifiable {
         public let fileID: FileID?
         public let size: Int64
         public let modified: Date
+        public let page: Int
     }
 
     public let url: URL
@@ -30,10 +31,19 @@ public struct ImageItem: Hashable, Sendable, Identifiable {
     public let typeIdentifier: String
     /// An iCloud file whose contents are not on this Mac.
     public let isDataless: Bool
+    /// Counted from 0, in a file with several pages.
+    public private(set) var page = 0
 
     public var id: String { url.path }
     public var isVideo: Bool { SupportedTypes.isVideo(typeIdentifier) }
-    public var version: Version { Version(path: url.path, fileID: fileID, size: size, modified: modified) }
+    public var version: Version { Version(path: url.path, fileID: fileID, size: size, modified: modified, page: page) }
+
+    /// Another page of the same file.
+    public func at(page: Int) -> ImageItem {
+        var item = self
+        item.page = page
+        return item
+    }
 
     public init(
         url: URL, fileID: FileID? = nil, size: Int64 = 0, modified: Date = .distantPast, created: Date = .distantPast,

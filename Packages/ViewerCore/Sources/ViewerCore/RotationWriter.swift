@@ -18,24 +18,33 @@ public enum RotationWriter {
     public static func canSave(typeIdentifier: String) -> Bool { supported.contains(typeIdentifier) }
 
     /// Turns the picture clockwise by a number of quarter turns and replaces the file. If anything goes wrong, the original stays.
-    public static func rotate(_ url: URL, quarterTurns: Int) throws {
+    /// - Parameter page: Counted from 0, in a file with several pages. The others stay as they are.
+    public static func rotate(_ url: URL, page: Int = 0, quarterTurns: Int) throws {
         guard quarterTurns % 4 != 0 else { return }
         // Write through a link to the real file, rather than replacing the link.
         let url = url.resolvingSymlinksInPath()
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
-            let type = CGImageSourceGetType(source) as String?, canSave(typeIdentifier: type)
-        else { throw RotationError.formatNotSupported }
+        guard let opened = try? OpenedImage(url, page: page), opened.page == page, canSave(typeIdentifier: opened.typeIdentifier) else {
+            throw RotationError.formatNotSupported
+        }
+        let (source, index, type) = (opened.source, opened.index, opened.typeIdentifier)
         guard FileManager.default.isWritableFile(atPath: url.path), FileManager.default.isWritableFile(atPath: url.deletingLastPathComponent().path) else {
             throw RotationError.notWritable
         }
-        let before = Fingerprint(source)
+        let before = Fingerprint(source, index)
         guard before.width > 0, before.height > 0 else { throw RotationError.failed }
         let orientation = before.orientation.rotated(quarterTurns: quarterTurns)
         guard let original = try? Data(contentsOf: url, options: .mappedIfSafe) else { throw RotationError.failed }
-        let rotated = try patchedJPEG(original, type: type, orientation: orientation) ?? copy(source, type: type, orientation: orientation)
+        let tiff = type == SupportedTypes.tiff ? TIFFPages(original) : nil
+        let patched =
+            patchedJPEG(original, type: type, orientation: orientation)
+            ?? tiff.flatMap { $0.pages.count > page ? $0.data(original, settingOrientation: orientation, ofPage: page) : nil }
+        // ImageIO always changes the first page, and `source` has only the pages.
+        guard patched != nil || page == 0 && tiff?.hasOtherImages != true else { throw RotationError.formatNotSupported }
+        let rotated = try patched ?? copy(source, type: type, orientation: orientation)
 
-        guard let check = CGImageSourceCreateWithData(rotated as CFData, nil) else { throw RotationError.verificationFailed }
-        let after = Fingerprint(check)
+        guard var check = CGImageSourceCreateWithData(rotated as CFData, nil) else { throw RotationError.verificationFailed }
+        if tiff != nil { check = OpenedImage.pagesOnly(check, TIFFPages(rotated)) { rotated } }
+        let after = Fingerprint(check, index)
         guard after.orientation == orientation, after.matchesContent(of: before) else { throw RotationError.verificationFailed }
         try replace(url, with: rotated)
     }
@@ -48,15 +57,22 @@ public enum RotationWriter {
         let height: Int
         let orientation: Orientation
         let auxiliary: [Bool]
+        let otherPages: [[Int]]
 
-        init(_ source: CGImageSource) {
+        init(_ source: CGImageSource, _ index: Int) {
             type = CGImageSourceGetType(source) as String?
             count = CGImageSourceGetCount(source)
-            let index = CGImageSourceGetPrimaryImageIndex(source)
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any] ?? [:]
-            width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
-            height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
-            orientation = Orientation(exif: (properties[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value)
+            func numbers(_ index: Int) -> [Int] {
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any] ?? [:]
+                return [kCGImagePropertyPixelWidth, kCGImagePropertyPixelHeight, kCGImagePropertyOrientation].map {
+                    (properties[$0] as? NSNumber)?.intValue ?? 0
+                }
+            }
+            let own = numbers(index)
+            width = own[0]
+            height = own[1]
+            orientation = Orientation(exif: UInt32(own[2]))
+            otherPages = type == SupportedTypes.tiff ? (0..<count).filter { $0 != index }.map(numbers) : []
             // Depth data and HDR gain maps.
             auxiliary = [kCGImageAuxiliaryDataTypeDepth, kCGImageAuxiliaryDataTypeDisparity, kCGImageAuxiliaryDataTypeHDRGainMap].map {
                 CGImageSourceCopyAuxiliaryDataInfoAtIndex(source, index, $0) != nil
@@ -65,6 +81,7 @@ public enum RotationWriter {
 
         func matchesContent(of other: Fingerprint) -> Bool {
             type == other.type && count == other.count && width == other.width && height == other.height && auxiliary == other.auxiliary
+                && otherPages == other.otherPages
         }
     }
 

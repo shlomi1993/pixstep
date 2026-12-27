@@ -35,7 +35,7 @@ public struct ImageMetadata: Equatable, Sendable {
         var sections = [Section(title: "File", rows: file)]
         if item.isVideo {
             sections += VideoFile.metadata(of: item.url, dates: dates)
-        } else if let opened = try? OpenedImage(item.url) {
+        } else if let opened = try? OpenedImage(item.url, page: item.page) {
             let properties = CGImageSourceCopyPropertiesAtIndex(opened.source, opened.index, nil) as? [CFString: Any] ?? [:]
             sections.append(Section(title: "Image", rows: Self.imageRows(properties, opened)))
             sections.append(Section(title: "Camera", rows: Self.cameraRows(properties, dates)))
@@ -62,6 +62,7 @@ public struct ImageMetadata: Equatable, Sendable {
         }
         if let profile = properties[kCGImagePropertyProfileName] as? String { rows.append(Row(label: "Color profile", value: profile)) }
         if opened.isAnimated { rows.append(Row(label: "Frames", value: "\(CGImageSourceGetCount(opened.source))")) }
+        if opened.pageCount > 1 { rows.append(Row(label: "Page", value: "\(opened.page + 1) of \(opened.pageCount)")) }
         return rows
     }
 
