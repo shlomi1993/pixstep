@@ -85,6 +85,39 @@ final class HDRTests: XCTestCase {
         }
     }
 
+    /// The check after a rotation must not mistake fine detail for a change.
+    func testGrainyPhotosCanBeRotatedToo() throws {
+        for format in [Fixtures.HDRFormat.gainMapJPEG, .gainMapHEIC] {
+            guard let url = try fixtures.hdr(format.rawValue, format, width: 2017, height: 1511, detailed: true) else { continue }
+            XCTAssertGreaterThan(Fixtures.brightness(try XCTUnwrap(ImageDecoder.decodeHDR(url, maxPixel: 50)).cgImage).max()!, 1, "it has highlights")
+            let before = try pixels(url)
+            try RotationWriter.rotate(url, quarterTurns: 1)
+            let after = try pixels(url)
+            XCTAssertEqual([after.width, after.height], [before.height, before.width])
+            // Single pixels show whether the highlights still lie exactly on the picture.
+            var worst: Float = 0
+            for y in stride(from: 0, to: before.height, by: 7) {
+                for x in stride(from: 0, to: before.width, by: 7) {
+                    worst = max(worst, abs(before.values[y * before.width + x] - after.values[x * after.width + after.width - 1 - y]))
+                }
+            }
+            XCTAssertLessThan(worst, 0.1, format.rawValue)
+            for turns in [2, -1] { XCTAssertNoThrow(try RotationWriter.rotate(url, quarterTurns: turns), "\(format), \(turns)") }
+        }
+    }
+
+    /// The brightness of every pixel, from the top left.
+    private func pixels(_ url: URL) throws -> (values: [Float], width: Int, height: Int) {
+        let image = try XCTUnwrap(ImageDecoder.decodeHDR(url, maxPixel: nil)).cgImage
+        var values = [Float](repeating: 0, count: image.width * image.height)
+        let info = CGImageAlphaInfo.none.rawValue | CGBitmapInfo.floatComponents.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        let context = CGContext(
+            data: &values, width: image.width, height: image.height, bitsPerComponent: 32, bytesPerRow: image.width * 4,
+            space: CGColorSpace(name: CGColorSpace.extendedLinearGray)!, bitmapInfo: info)
+        try XCTUnwrap(context).draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return (values, image.width, image.height)
+    }
+
     func testTheHEICPatchTouchesOnlyWhatItUnderstands() throws {
         guard let url = try fixtures.hdr("a.heic", .gainMapHEIC, orientation: 8) else { throw XCTSkip("needs macOS 15") }
         let data = try Data(contentsOf: url)

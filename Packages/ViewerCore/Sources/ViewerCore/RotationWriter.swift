@@ -40,17 +40,19 @@ public enum RotationWriter {
             ?? tiff.flatMap { $0.pages.count > page ? $0.data(original, settingOrientation: orientation, ofPage: page) : nil }
         // ImageIO always changes the first page, and `source` has only the pages.
         guard patched != nil || page == 0 && tiff?.hasOtherImages != true else { throw RotationError.formatNotSupported }
-        let ways: [() -> Data?] =
-            patched.map { data in [{ data }] }
-            ?? [{ copy(source, type: type, orientation: orientation) }, { HEIFRotation.data(original, settingOrientation: orientation) }]
         let highlights = opened.hasGainMap ? opened.highlights() : nil
+        var ways: [() -> Data?] = [
+            { copy(source, type: type, orientation: orientation) }, { HEIFRotation.data(original, settingOrientation: orientation) },
+        ]
+        // ImageIO turns some pictures without their gain map, and reports success.
+        if highlights != nil { ways.reverse() }
+        if let patched { ways = [{ patched }] }
 
         func isRight(_ data: Data) -> Bool {
             guard var check = CGImageSourceCreateWithData(data as CFData, nil) else { return false }
             if tiff != nil { check = OpenedImage.pagesOnly(check, TIFFPages(data)) { data } }
             let after = Fingerprint(check, index)
             guard after.orientation == orientation, after.matchesContent(of: before) else { return false }
-            // ImageIO turns some pictures without their gain map, and reports success.
             return highlights.map { $0.isSame(as: Highlights(check, index), afterQuarterTurns: quarterTurns) } ?? true
         }
         var error = RotationError.failed
