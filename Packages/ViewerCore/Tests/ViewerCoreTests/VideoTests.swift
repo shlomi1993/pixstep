@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import ViewerTestSupport
 import XCTest
 
@@ -35,7 +36,12 @@ final class VideoTests: XCTestCase {
     }
 
     func testAVideoThatCannotBePlayedIsStillKnownAsAVideo() throws {
-        XCTAssertTrue(try FolderScanner.item(for: fixtures.data("a.mkv", Data([1]))).isVideo)
+        for name in ["a.mkv", "b.WebM", "c.wmv", "d.flv"] { XCTAssertTrue(try FolderScanner.item(for: fixtures.data(name, Data([1]))).isVideo, name) }
+        // What macOS makes up for an extension it has never heard of, which is what it does with .mkv on a new Mac.
+        let made = try XCTUnwrap(UTType(filenameExtension: "neverheardof", conformingTo: .movie))
+        XCTAssertTrue(made.isDynamic)
+        XCTAssertTrue(SupportedTypes.isVideo(made.identifier))
+        XCTAssertEqual(SupportedTypes.kindDescription(for: made.identifier), UTType.movie.localizedDescription)
         XCTAssertFalse(try FolderScanner.item(for: fixtures.data("a.unknown", Data([1]))).isVideo)
     }
 

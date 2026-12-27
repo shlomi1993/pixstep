@@ -1,6 +1,5 @@
 import Darwin
 import Foundation
-import UniformTypeIdentifiers
 
 public enum FileAccessError: Error, Equatable {
     /// macOS or the file system refused.
@@ -46,9 +45,8 @@ public enum FolderScanner {
     /// The item for one file the user asked for by name. Unlike `scan`, accepts hidden files and any extension,
     /// because an explicit request should be tried rather than ignored.
     public static func item(for url: URL) throws -> ImageItem {
-        // A video that macOS cannot play keeps its type, so that the message about it can be clear.
-        let unplayable = UTType(filenameExtension: url.pathExtension, conformingTo: .movie).flatMap { $0.isDeclared ? $0.identifier : nil }
-        let type = SupportedTypes.identifier(forExtension: url.pathExtension) ?? unplayable ?? "public.data"
+        let name = url.pathExtension
+        let type = SupportedTypes.identifier(forExtension: name) ?? SupportedTypes.unplayableVideo(forExtension: name) ?? "public.data"
         guard let item = try makeItem(url, type: type, isExplicit: true) else { throw FileAccessError.notFound }
         return item
     }

@@ -20,6 +20,9 @@ public enum SupportedTypes {
     /// What macOS can play. Other formats, such as MKV, are not listed in folders.
     public static let videoIdentifiers = Set(AVURLAsset.audiovisualTypes().map(\.rawValue).filter { UTType($0)?.conforms(to: .movie) ?? false })
 
+    /// Videos that macOS can neither play nor name, unless another app has told it about them.
+    private static let unplayable: Set<String> = ["asf", "f4v", "flv", "mkv", "mxf", "ogv", "rmvb", "webm", "wmv"]
+
     /// Files with these types often hold TypeScript instead, so `FolderScanner` looks inside.
     static let transportStreams: Set<String> = ["public.mpeg-2-transport-stream", "public.avchd-mpeg-2-transport-stream"]
 
@@ -46,9 +49,17 @@ public enum SupportedTypes {
             .identifier
     }
 
+    /// The type of a video that is not listed, but can be opened by name. The message about it can then be clear.
+    static func unplayableVideo(forExtension fileExtension: String) -> String? {
+        // The result is a made-up type if macOS does not know the extension, so never ask about other ones.
+        guard unplayable.contains(fileExtension.lowercased()) else { return nil }
+        return UTType(filenameExtension: fileExtension, conformingTo: .movie)?.identifier
+    }
+
     /// The "Kind" shown to the user, such as "JPEG image".
     public static func kindDescription(for identifier: String) -> String {
-        UTType(identifier)?.localizedDescription ?? identifier
+        guard let type = UTType(identifier) else { return identifier }
+        return type.localizedDescription ?? (type.conforms(to: .movie) ? UTType.movie.localizedDescription : nil) ?? identifier
     }
 
     /// Also true for videos that macOS cannot play.
