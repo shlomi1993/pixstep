@@ -52,10 +52,12 @@ private struct HEIFLayout {
     private var uses: [Use] = []
     /// Bytes of a reference: 1 or 2.
     private var useSize = 1
-    /// The rotation of the picture and its gain map.
-    private let rotation: Int
-    /// Combinations of a picture and its gain map.
-    private let combined: Set<Int>
+    /// The rotation of the picture, and of its gain map if that has one of its own.
+    private let rotations: Set<Int>
+    /// The rotation as it is now.
+    private let turns: UInt8
+    /// The combination of the picture and its gain map.
+    private let combined: Int?
 
     /// - Parameter data: Indexed from 0.
     init?(_ data: Data) {
@@ -67,31 +69,39 @@ private struct HEIFLayout {
             let (uses, useSize) = reader.uses(map.body)
         else { return nil }
         (self.meta, self.properties, self.list, self.uses, self.useSize) = (meta, properties, list, uses, useSize)
-        boxes = reader.boxes(in: list.body)
-        combined = Set(kinds.filter { $0.value == "tmap" }.map(\.key))
-        let (boxes, combined) = (boxes, combined)
-        func isRotation(_ use: Use) -> Bool { boxes.indices.contains(use.property - 1) && boxes[use.property - 1].kind == "irot" }
-        let rotations = Set(uses.filter { isRotation($0) && !combined.contains($0.item) }.map(\.property))
-        // Everything is turned as one. Tiles have no rotation, because the picture made of them has it.
-        guard rotations.count == 1, let rotation = rotations.first, boxes[rotation - 1].body.count == 1, !boxes.contains(where: { $0.kind == "imir" }),
-            combined.count <= 1
+        let boxes = reader.boxes(in: list.body)
+        self.boxes = boxes
+        let all = kinds.filter { $0.value == "tmap" }.map(\.key)
+        combined = all.first
+        // Tiles have no rotation, because the picture made of them has it.
+        let used = uses.filter { $0.item != all.first && boxes.indices.contains($0.property - 1) && boxes[$0.property - 1].kind == "irot" }
+        guard all.count <= 1, !used.isEmpty, Set(used.map(\.item)).count == used.count, used.allSatisfy({ boxes[$0.property - 1].body.count == 1 }),
+            !boxes.contains(where: { $0.kind == "imir" })
         else { return nil }
-        self.rotation = rotation
-        for item in combined {
-            guard let parts = reader.parts(of: item, meta.body.dropFirst(4)), parts.count == 2,
-                parts.allSatisfy({ part in uses.contains { $0.item == part && $0.property == rotation } })
-            else { return nil }
+        func turns(_ rotation: Int) -> UInt8 { data[boxes[rotation - 1].body.lowerBound] & 3 }
+
+        guard let combined = all.first else {
+            rotations = Set(used.map(\.property))
+            self.turns = turns(used[0].property)
+            guard rotations.count == 1 else { return nil }
+            return
         }
+        guard let parts = reader.parts(of: combined, meta.body.dropFirst(4)), parts.count == 2,
+            let picture = used.first(where: { $0.item == parts[0] })?.property, let map = used.first(where: { $0.item == parts[1] })?.property
+        else { return nil }
+        self.turns = turns(picture)
+        // macOS 15 leaves the gain map of a turned picture at 0. Readers go by the picture, so it can stay that way.
+        let rotations: Set = turns(map) == turns(picture) ? [picture, map] : [picture]
+        guard used.allSatisfy({ rotations.contains($0.property) || $0.item == parts[1] }) else { return nil }
+        self.rotations = rotations
     }
 
     private func isUsed(_ use: Use, elsewhereThan item: Int) -> Bool { uses.contains { $0.property == use.property && $0.item != item } }
 
     func data(settingTurns turns: UInt8) -> Data? {
-        let place = boxes[rotation - 1].body.lowerBound
-        let old = data[place] & 3
         var result = data
-        result[place] = turns
-        guard let item = combined.first else { return result }
+        for rotation in rotations { result[boxes[rotation - 1].body.lowerBound] = turns }
+        guard let item = combined else { return result }
 
         // The combination: no rotation of its own, and width and height change places with every quarter turn.
         let own = uses.filter { $0.item == item && boxes.indices.contains($0.property - 1) }
@@ -100,7 +110,7 @@ private struct HEIFLayout {
         if let turn, data[boxes[turn.property - 1].body.lowerBound] & 3 != 0 { return nil }
         let sizeBody = boxes[size.property - 1].body
         var newSize = data[sizeBody]
-        if (old ^ turns) & 1 == 1 { newSize = data[sizeBody.prefix(4)] + data[sizeBody.suffix(4)] + data[sizeBody.dropFirst(4).prefix(4)] }
+        if (self.turns ^ turns) & 1 == 1 { newSize = data[sizeBody.prefix(4)] + data[sizeBody.suffix(4)] + data[sizeBody.dropFirst(4).prefix(4)] }
 
         var added = Data()
         var count = boxes.count
@@ -119,7 +129,7 @@ private struct HEIFLayout {
         } else {
             result.replaceSubrange(sizeBody, with: newSize)
         }
-        if let turn, turn.property == rotation, turns != 0 { guard add("irot", Data([0]), for: turn) else { return nil } }
+        if let turn, rotations.contains(turn.property), turns != 0 { guard add("irot", Data([0]), for: turn) else { return nil } }
         return added.isEmpty ? result : insert(added, into: result)
     }
 

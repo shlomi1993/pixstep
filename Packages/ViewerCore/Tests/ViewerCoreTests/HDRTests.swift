@@ -122,8 +122,6 @@ final class HDRTests: XCTestCase {
     func testTheHEICPatchTouchesOnlyWhatItUnderstands() throws {
         guard let url = try fixtures.hdr("a.heic", .gainMapHEIC, orientation: 8) else { throw XCTSkip("needs macOS 15") }
         let data = try Data(contentsOf: url)
-        print("TEMPORARY layout: \(data.base64EncodedString())")
-        if let plain = try fixtures.hdr("p.heic", .gainMapHEIC, width: 1100, height: 800) { print("TEMPORARY tiles: \(try Data(contentsOf: plain).base64EncodedString())") }
         let turned = try XCTUnwrap(HEIFRotation.data(data, settingOrientation: Orientation(exif: 3)))
         XCTAssertEqual(turned.count, data.count, "this file has room for the change")
         XCTAssertLessThan(zip(data, turned).filter { $0 != $1 }.count, 12)
